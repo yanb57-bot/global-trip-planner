@@ -1,0 +1,102 @@
+{
+  "name": "全球旅遊互動行程規劃地圖",
+  "short_name": "旅遊行程規劃",
+  "description": "支援自選全球旅遊國家、多區域與自訂日期區段之互動行程規劃 PWA：地圖隨所選國家即時切換、探索美食與景點、捷運交通導覽、景點間多交通工具與跨國航班時間試算、點圖加點、旅伴討論、雲端同步與照片分類備份。",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
+  "lang": "zh-Hant",
+  "dir": "ltr",
+  "theme_color": "#0f172a",
+  "background_color": "#f1f5f9",
+  "categories": [
+    "travel",
+    "navigation",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "地圖總覽",
+      "short_name": "地圖",
+      "url": "./index.html?tab=map",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "探索美食與景點",
+      "short_name": "探索",
+      "url": "./index.html?tab=explore&sub=food",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "待辦與旅伴討論",
+      "short_name": "待辦",
+      "url": "./index.html?tab=todo",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  }
+}

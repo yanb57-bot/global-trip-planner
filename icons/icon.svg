@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="52%" stop-color="#134e4a"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="42%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+    <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="240" r="200" fill="url(#glow)"/>
+  <!-- Globe wireframe -->
+  <g fill="none" stroke="#99f6e4" stroke-opacity="0.72" stroke-width="8" stroke-linecap="round">
+    <circle cx="242" cy="272" r="142"/>
+    <ellipse cx="242" cy="272" rx="68" ry="142"/>
+    <line x1="100" y1="272" x2="384" y2="272"/>
+    <path d="M 122,202 Q 242,232 362,202"/>
+    <path d="M 122,342 Q 242,312 362,342"/>
+  </g>
+  <!-- Flight/route arc across globe -->
+  <path d="M 120,318 Q 225,135 376,178" fill="none" stroke="url(#arcGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="16 14"/>
+  <!-- Route start dot -->
+  <circle cx="120" cy="318" r="14" fill="#fbbf24" stroke="#ffffff" stroke-width="5"/>
+  <!-- Airplane accent on arc -->
+  <g transform="translate(238,180) rotate(-18)">
+    <path d="M -22,0 L 24,0 M 4,-20 L 14,0 L 4,20 M -16,-10 L -10,0 L -16,10" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Location Pin -->
+  <g transform="translate(362,162)">
+    <path d="M 0,68 C -24,36 -44,18 -44,-6 A 44,44 0 1,1 44,-6 C 44,18 24,36 0,68 Z" fill="url(#pinGrad)" stroke="#ffffff" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="0" cy="-6" r="16" fill="#ffffff"/>
+  </g>
+  <!-- Subtle compass ticks -->
+  <g stroke="#ccfbf1" stroke-opacity="0.38" stroke-width="5" stroke-linecap="round">
+    <line x1="242" y1="92" x2="242" y2="110"/>
+    <line x1="242" y1="434" x2="242" y2="452"/>
+    <line x1="62" y1="272" x2="80" y2="272"/>
+    <line x1="404" y1="272" x2="422" y2="272"/>
+  </g>
+</svg>
