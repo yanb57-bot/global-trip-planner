@@ -825,7 +825,7 @@
         transitLabel: '地鐵 / 高鐵', carLabel: '滴滴 / 計程車', hasScooter: false, hasTukTuk: false,
         defaultRegions: ['shanghai'],
         regions: [
-          { id: 'shanghai', name: '上海・蘇杭', short: '上海', icon: '🏙️', center: [31.2304, 121.4737], zoom: 12, metroBounds: [31.05, 31.40, 121.25, 121.75] },
+          { id: 'shanghai', name: '上海・蘇杭', short: '上海蘇杭', icon: '🏙️', center: [31.2304, 121.4737], zoom: 11, metroBounds: [30.15, 31.45, 120.05, 121.85] },
           { id: 'beijing', name: '北京', short: '北京', icon: '🏯', center: [39.9042, 116.4074], zoom: 12, metroBounds: [39.75, 40.08, 116.18, 116.65] },
           { id: 'chengdu', name: '成都・重慶', short: '川渝', icon: '🐼', center: [30.6586, 104.0648], zoom: 11, metroBounds: [30.50, 30.80, 103.90, 104.25] },
           { id: 'guangzhou', name: '廣州・深圳', short: '廣深', icon: '🗼', center: [23.1291, 113.2644], zoom: 11, metroBounds: [22.48, 23.28, 113.15, 114.25] },
@@ -833,55 +833,106 @@
         ],
         transitLines: [
           { region: 'shanghai', name: '上海地鐵 2 號線', color: '#97D700', coords: [[31.1942,121.3204],[31.2235,121.4452],[31.2328,121.4754],[31.2381,121.4848],[31.2381,121.5017]] },
+          { region: 'shanghai', name: '上海地鐵 10 號線', color: '#C1A7E2', coords: [[31.1942,121.3204],[31.2026,121.4342],[31.2206,121.4752],[31.2279,121.4875],[31.2381,121.4848]] },
+          { region: 'shanghai', name: '蘇州軌交 1/4 號線核心', color: '#059669', coords: [[31.3304,120.6108],[31.3238,120.6212],[31.3125,120.6215],[31.3168,120.6788],[31.3212,120.7138]] },
+          { region: 'shanghai', name: '杭州地鐵 1 號線（西湖段）', color: '#E11D48', coords: [[30.2909,120.2128],[30.2712,120.1636],[30.2555,120.1633],[30.2442,120.1684]] },
           { region: 'beijing', name: '北京地鐵 1 號線', color: '#C23A30', coords: [[39.9073,116.3569],[39.9074,116.3913],[39.9080,116.4116],[39.9085,116.4619]] }
         ],
         transitGuide: [
-          { id: 'cn-tr-1', region: 'shanghai', code: '2號線', line: '上海地鐵 2/10 號線', color: '#97D700', name: '南京東路站', lat: 31.2381, lng: 121.4848, spots: '外灘萬國建築博覽群、南京路步行街', food: '小楊生煎、國際飯店蝴蝶酥、沈大成', tip: '出站步行 5 分直達外灘，搭 2 號線可直達虹橋／浦東機場。' },
-          { id: 'cn-tr-2', region: 'shanghai', code: '2號線', line: '上海地鐵 2/14 號線', color: '#97D700', name: '陸家嘴站', lat: 31.2381, lng: 121.5017, spots: '東方明珠、上海中心大廈、國金中心 IFC', food: '正大廣場餐飲、國金中心高空景觀餐廳', tip: '浦東三件套打卡與看外灘對岸夜景首選。' },
-          { id: 'cn-tr-3', region: 'shanghai', code: '10號線', line: '上海地鐵 10/14 號線', color: '#C1A7E2', name: '豫園站', lat: 31.2279, lng: 121.4875, spots: '豫園商城、九曲橋夜景、城隍廟', food: '南翔饅頭店、寧波湯糰店', tip: '晚上點燈後的豫園古風建築超好拍。' },
+          { id: 'cn-tr-1', region: 'shanghai', code: '2/10號線', line: '上海地鐵', color: '#97D700', name: '南京東路站（上海）', lat: 31.2381, lng: 121.4848, spots: '外灘萬國建築博覽群、南京路步行街', food: '小楊生煎、國際飯店蝴蝶酥、沈大成', tip: '出站步行 5 分直達外灘，搭 2 號線可直達虹橋／浦東機場。' },
+          { id: 'cn-tr-2', region: 'shanghai', code: '2/14號線', line: '上海地鐵', color: '#97D700', name: '陸家嘴站（上海）', lat: 31.2381, lng: 121.5017, spots: '東方明珠、上海中心大廈、國金中心 IFC', food: '正大廣場餐飲、國金中心高空景觀餐廳', tip: '浦東三件套打卡與看外灘對岸夜景首選。' },
+          { id: 'cn-tr-3', region: 'shanghai', code: '10/14號線', line: '上海地鐵', color: '#C1A7E2', name: '豫園站（上海）', lat: 31.2279, lng: 121.4875, spots: '豫園商城、九曲橋夜景、城隍廟', food: '南翔饅頭店、寧波湯糰店', tip: '晚上點燈後的豫園古風建築超好拍。' },
+          { id: 'cn-tr-8', region: 'shanghai', code: '2/7/10號線', line: '上海地鐵', color: '#EA580C', name: '靜安寺／交通大學站（上海）', lat: 31.2235, lng: 121.4452, spots: '靜安寺、張園石庫門、武康大樓、安福路', food: '老吉士、裕興記、法租界網紅咖啡廳', tip: '上海最精華的文青散步與百年建築街區核心。' },
+          { id: 'cn-tr-9', region: 'shanghai', code: '高鐵樞紐', line: '上海虹橋火車站', color: '#2563EB', name: '上海虹橋樞紐（往蘇州／杭州）', lat: 31.1942, lng: 121.3204, spots: '滬寧／滬杭高鐵出發站、虹橋天地', food: '站內餐飲齊全', tip: '搭高鐵僅 25 分鐘直達蘇州站、45 分鐘直達杭州東站，刷台胞證直接進站！' },
+          { id: 'cn-tr-10', region: 'shanghai', code: '蘇州6/4線', line: '蘇州軌道交通', color: '#059669', name: '拙政園蘇博／北寺塔站（蘇州）', lat: 31.3238, lng: 120.6248, spots: '拙政園、蘇州博物館、獅子林、平江路', food: '啞巴生煎、松鶴樓、平江路蘇式小吃', tip: '蘇州古園林最集中區域，出站步行即可串聯平江路。' },
+          { id: 'cn-tr-11', region: 'shanghai', code: '蘇州1/3線', line: '蘇州軌道交通', color: '#0D9488', name: '東方之門站（蘇州金雞湖）', lat: 31.3168, lng: 120.6788, spots: '蘇州中心商場、金雞湖音樂噴泉、誠品生活', food: '蘇州中心餐廳、湖畔景觀咖啡', tip: '看現代版蘇州天際線夜景與逛誠品首選。' },
+          { id: 'cn-tr-12', region: 'shanghai', code: '杭州1號線', line: '杭州地鐵', color: '#E11D48', name: '龍翔橋站（杭州西湖）', lat: 30.2555, lng: 120.1633, spots: '西湖湖濱音樂噴泉、湖濱銀泰 in77、斷橋殘雪', food: '知味觀、杭州酒家、新白鹿', tip: 'C 出口出站步行 3 分鐘直達西湖湖畔，搭遊船登三潭印月超方便。' },
           { id: 'cn-tr-4', region: 'beijing', code: '1號線', line: '北京地鐵 1 號線', color: '#C23A30', name: '天安門東／王府井站', lat: 39.9080, lng: 116.4116, spots: '故宮博物院、天安門廣場、王府井步行街', food: '四季民福烤鴨（故宮店）、吳裕泰抹茶冰', tip: '故宮與天安門廣場皆需提前實名預約門票！' },
           { id: 'cn-tr-5', region: 'chengdu', code: '2/3號線', line: '成都地鐵 2/3 號線', color: '#EF7C1C', name: '春熙路站', lat: 30.6542, lng: 104.0793, spots: 'IFS 爬牆熊貓、成都太古里、大慈寺', food: '陶德砂鍋、蛋烘糕、正宗四川火鍋', tip: '有直達大熊貓基地的景區直通車可搭乘。' },
           { id: 'cn-tr-6', region: 'guangzhou', code: '3/5號線', line: '廣州地鐵 3/5 號線', color: '#EA580C', name: '珠江新城／廣州塔站', lat: 23.1193, lng: 113.3212, spots: '廣州塔小蠻腰、花城廣場、廣東省博物館', food: '點都德、陶陶居、炳勝品味', tip: '海心橋預約登橋拍廣州塔全景超震撼。' },
           { id: 'cn-tr-7', region: 'xian', code: '2/6號線', line: '西安地鐵 2/6 號線', color: '#0284C7', name: '鐘樓站', lat: 34.2594, lng: 108.9470, spots: '西安鐘鼓樓、回民街、明城牆南門', food: '老米家泡饃、肉夾饃、biangbiang 麵', tip: '可搭地鐵 9 號線轉公車前往兵馬俑景區。' }
         ],
         food: [
-          { id: 'cn-f-1', region: 'shanghai', name: '佳家湯包 / 萊萊小籠', badge: '米其林必比登', type: '必比登', lat: 31.2348, lng: 121.4744, dish: '現點現包蟹粉鮮肉小籠湯包、蛋皮絲湯', price: '$', transit: '人民廣場站步行 5 分', area: '上海・蘇杭' },
-          { id: 'cn-f-2', region: 'shanghai', name: '人和館（肇嘉浜路店）', badge: '米其林一星', type: '星級', lat: 31.1999, lng: 121.4480, dish: '招牌蟹粉撈飯、金牌紅燒肉、復古爵士駐唱', price: '$$$', transit: '徐家匯／肇嘉浜路站', area: '上海・蘇杭' },
+          // Shanghai
+          { id: 'cn-f-1', region: 'shanghai', name: '佳家湯包 / 萊萊小籠', badge: '米其林必比登', type: '必比登', lat: 31.2348, lng: 121.4744, dish: '現點現包蟹粉鮮肉小籠湯包、蛋皮絲湯', price: '$', transit: '人民廣場站步行 5 分', area: '上海' },
+          { id: 'cn-f-2', region: 'shanghai', name: '人和館（肇嘉浜路店）', badge: '米其林一星', type: '星級', lat: 31.1999, lng: 121.4480, dish: '招牌蟹粉撈飯、金牌紅燒肉、復古爵士駐唱', price: '$$$', transit: '徐家匯／肇嘉浜路站', area: '上海' },
+          { id: 'cn-f-7', region: 'shanghai', name: '老吉士酒家（天平路總店）', badge: '本幫菜代表', type: '必比登', lat: 31.2022, lng: 121.4398, dish: '外婆紅燒肉、蟹粉豆腐、酒香草頭與心太軟', price: '$$$', transit: '徐家匯／交通大學站步行 8 分', area: '上海' },
+          { id: 'cn-f-8', region: 'shanghai', name: '裕興記麵館（南京西路／威海路）', badge: '爆紅蟹黃麵', type: '人氣名店', lat: 31.2288, lng: 121.4648, dish: '金黃濃郁禿黃油拌麵、蟹粉蝦仁雙拼麵', price: '$$', transit: '南京西路站步行 4 分', area: '上海' },
+          { id: 'cn-f-9', region: 'shanghai', name: '甬府小鮮（國金中心／靜安）', badge: '寧波海鮮名店', type: '人氣名店', lat: 31.2362, lng: 121.5012, dish: '招牌寧波十八斬紅膏嗆蟹、沙蒜豆麵、寧波湯圓', price: '$$$', transit: '陸家嘴國金中心 IFC', area: '上海' },
+          // Suzhou
+          { id: 'cn-f-10', region: 'shanghai', name: '松鶴樓（觀前街總店）', badge: '蘇州百年老字號', type: '老字號', lat: 31.3125, lng: 120.6258, dish: '酸甜酥脆松鼠鱖魚、響油鱔糊、清溜河蝦仁', price: '$$$', transit: '蘇州察院場站步行 5 分', area: '蘇州' },
+          { id: 'cn-f-11', region: 'shanghai', name: '同得興／裕興記蘇式麵館（十全街）', badge: '舌尖上的蘇州麵', type: '人氣名店', lat: 31.3046, lng: 120.6312, dish: '楓鎮大肉白湯麵、限定三蝦麵、爆魚悶肉雙澆麵', price: '$', transit: '蘇州三元坊站步行 8 分', area: '蘇州' },
+          { id: 'cn-f-12', region: 'shanghai', name: '得月樓（山塘街／太監弄店）', badge: '蘇幫菜代表', type: '老字號', lat: 31.3186, lng: 120.6052, dish: '碧螺蝦仁、得月童雞、棗泥拉糕與運河古街景', price: '$$$', transit: '蘇州石路站步行 6 分', area: '蘇州' },
+          // Hangzhou
+          { id: 'cn-f-13', region: 'shanghai', name: '樓外樓（西湖孤山總店）', badge: '西湖百年名樓', type: '老字號', lat: 30.2512, lng: 120.1419, dish: '正對西湖吃西湖醋魚、龍井蝦仁、東坡燜肉、叫化童雞', price: '$$$', transit: '西湖白堤孤山路（建議搭船或公車）', area: '杭州' },
+          { id: 'cn-f-14', region: 'shanghai', name: '知味觀・味莊（楊公堤店）', badge: '西湖園林名店', type: '必比登', lat: 30.2368, lng: 120.1322, dish: '金牌蟹黃小籠、貓耳朵、宋嫂魚羹與園林湖景席位', price: '$$', transit: '西湖楊公堤花港觀魚旁', area: '杭州' },
+          { id: 'cn-f-15', region: 'shanghai', name: '杭州酒家／新白鹿（延安路湖濱店）', badge: '高CP杭幫菜', type: '人氣名店', lat: 30.2562, lng: 120.1636, dish: '蛋黃雞翅、古法東坡肉、西湖蓴菜魚圓湯與糖醋排骨', price: '$$', transit: '龍翔橋站步行 4 分', area: '杭州' },
+          { id: 'cn-f-16', region: 'shanghai', name: '方老大麵館（上城總店）', badge: '杭州片兒川王', type: '人氣名店', lat: 30.2335, lng: 120.1725, dish: '現炒腰花片兒川（雪菜冬筍肉絲）、茄汁拌川加荷包蛋', price: '$', transit: '江城路站步行 6 分', area: '杭州' },
+          // Beijing / Chengdu / Guangzhou / Xi'an
           { id: 'cn-f-3', region: 'beijing', name: '四季民福烤鴨（故宮店）', badge: '北京烤鴨人氣王', type: '人氣名店', lat: 39.9154, lng: 116.4046, dish: '酥香嫩烤鴨蘸白糖、貝勒烤肉、景觀位看故宮東華門', price: '$$$', transit: '王府井／金魚胡同站', area: '北京' },
           { id: 'cn-f-4', region: 'chengdu', name: '巴蜀大宅門火鍋 / 陶德砂鍋', badge: '川味排隊名店', type: '人氣名店', lat: 30.6560, lng: 104.0815, dish: '紅油九宮格毛肚鴨腸、蒜蓉蝦仁粉條砂鍋', price: '$$', transit: '春熙路／太古里商圈', area: '成都・重慶' },
           { id: 'cn-f-5', region: 'guangzhou', name: '陶陶居（第十甫路總店）', badge: '百年廣式早茶', type: '人氣名店', lat: 23.1168, lng: 113.2457, dish: '陶陶居大蝦餃、冰鎮咕嚕肉、紅米腸粉', price: '$$', transit: '長壽路／上下九步行街', area: '廣州・深圳' },
           { id: 'cn-f-6', region: 'xian', name: '長安大牌檔＆老米家羊肉泡饃', badge: '十三朝古都風味', type: '人氣名店', lat: 34.2625, lng: 108.9430, dish: '葫蘆雞、毛筆酥、手掰羊肉泡饃配糖蒜', price: '$$', transit: '鐘樓／回民街商圈', area: '西安' }
         ],
         places: [
-          // Shanghai
-          { id: 'cn-a-1', region: 'shanghai', cat: 'attraction', name: '上海外灘＆萬國建築博覽群', badge: '魔都必訪夜景', area: '上海・蘇杭', lat: 31.2400, lng: 121.4906, highlight: '19:00 準時亮燈！黃浦江兩岸百年歐式建築與陸家嘴摩天大樓同框', hours: '全天開放（燈光 19:00–22:00）', transit: '南京東路站步行 6 分' },
-          { id: 'cn-a-2', region: 'shanghai', cat: 'attraction', name: '上海迪士尼度假區', badge: '全球唯一瘋狂動物城', area: '上海・蘇杭', lat: 31.1434, lng: 121.6580, highlight: '必玩創極速光輪、加勒比海盜、瘋狂動物城熱力追蹤與奇夢之光煙火秀', hours: '08:30–21:30', transit: '上海地鐵 11 號線迪士尼站' },
-          { id: 'cn-a-3', region: 'shanghai', cat: 'attraction', name: '武康大樓＆安福路文青街區', badge: '法租界梧桐漫步', area: '上海・蘇杭', lat: 31.2063, lng: 121.4375, highlight: '百年船型地標建築、特色獨立咖啡廳、設計買手店與法式梧桐大道', hours: '全天開放', transit: '交通大學站 7 號出口步行 6 分' },
-          { id: 'cn-m-1', region: 'shanghai', cat: 'mall', name: '上海國金中心 IFC ＆ 新天地', badge: '指標購物時尚區', area: '上海・蘇杭', lat: 31.2364, lng: 121.5015, highlight: '陸家嘴頂級精品商場與石庫門紅磚文創街區、潮流品牌旗艦店', hours: '10:00–22:00', transit: '陸家嘴站／一大會址・新天地站' },
-          { id: 'cn-k-1', region: 'shanghai', cat: 'market', name: '豫園商城＆城隍廟夜市', badge: '江南古風燈會', area: '上海・蘇杭', lat: 31.2272, lng: 121.4921, highlight: '飛簷斗拱九曲橋、傳統工藝伴手禮與上海本幫經典小吃一條街', hours: '09:00–22:00', transit: '豫園站步行 5 分' },
-          { id: 'cn-s-1', region: 'shanghai', cat: 'snack', name: '國際飯店西餅屋蝴蝶酥＆小楊生煎', badge: '上海伴手禮霸主', area: '上海・蘇杭', lat: 31.2345, lng: 121.4718, highlight: '奶香酥脆原味／芝士蝴蝶酥，搭配會爆汁的焦底小楊生煎包', hours: '08:00–20:00', transit: '人民廣場站 8 號出口' },
-          // Beijing
+          // ===== 上海 (Shanghai) =====
+          { id: 'cn-a-1', region: 'shanghai', cat: 'attraction', name: '上海外灘＆萬國建築博覽群', badge: '魔都必訪夜景', area: '上海', lat: 31.2400, lng: 121.4906, highlight: '19:00 準時亮燈！黃浦江兩岸百年歐式建築與陸家嘴摩天大樓同框', hours: '全天開放（燈光 19:00–22:00）', transit: '南京東路站步行 6 分' },
+          { id: 'cn-a-2', region: 'shanghai', cat: 'attraction', name: '上海迪士尼度假區', badge: '全球唯一瘋狂動物城', area: '上海', lat: 31.1434, lng: 121.6580, highlight: '必玩創極速光輪、加勒比海盜、瘋狂動物城熱力追蹤與奇夢之光煙火秀', hours: '08:30–21:30', transit: '上海地鐵 11 號線迪士尼站' },
+          { id: 'cn-a-3', region: 'shanghai', cat: 'attraction', name: '武康大樓＆安福路文青街區', badge: '法租界梧桐漫步', area: '上海', lat: 31.2063, lng: 121.4375, highlight: '百年船型地標建築、特色獨立咖啡廳、設計買手店與法式梧桐大道', hours: '全天開放', transit: '交通大學站 7 號出口步行 6 分' },
+          { id: 'cn-a-10', region: 'shanghai', cat: 'attraction', name: '陸家嘴三件套＆上海中心大廈 118F', badge: '中國最高觀景台', area: '上海', lat: 31.2335, lng: 121.5055, highlight: '搭世界最速電梯直上 546 公尺「上海之巔」俯瞰黃浦江 S 灣與夕陽夜景', hours: '08:30–22:00', transit: '陸家嘴站 6 號出口步行 5 分' },
+          { id: 'cn-a-11', region: 'shanghai', cat: 'attraction', name: '靜安寺＆張園百年石庫門', badge: '金頂古剎＋時尚古街', area: '上海', lat: 31.2236, lng: 121.4454, highlight: '繁華南京西路中的金碧輝煌千年古寺，順遊「海上第一名園」張園石庫門', hours: '07:30–17:00（張園全天）', transit: '靜安寺站／南京西路站' },
+          { id: 'cn-a-12', region: 'shanghai', cat: 'attraction', name: '朱家角古鎮（上海江南水鄉）', badge: '地鐵直達水鄉', area: '上海', lat: 31.1105, lng: 121.0528, highlight: '上海最方便的水鄉古鎮！搭搖櫓船過放生橋、逛課植園與吃阿婆粽', hours: '全天開放（景點 08:30–17:00）', transit: '上海地鐵 17 號線朱家角站步行 12 分' },
+          { id: 'cn-m-1', region: 'shanghai', cat: 'mall', name: '上海國金中心 IFC ＆ 正大廣場', badge: '陸家嘴旗艦商場', area: '上海', lat: 31.2364, lng: 121.5015, highlight: '一線國際精品、高空景觀餐廳與 Apple 玻璃圓筒旗艦店', hours: '10:00–22:00', transit: '陸家嘴站直結' },
+          { id: 'cn-m-3', region: 'shanghai', cat: 'mall', name: '上海新天地＆興業太古滙（星巴克工坊）', badge: '潮流精品＋星巴克工坊', area: '上海', lat: 31.2294, lng: 121.4616, highlight: '朝聖超大星巴克臻選烘焙工坊、LV 巨輪概念空間與石庫門微醺酒吧街', hours: '10:00–22:00', transit: '南京西路站／一大會址・新天地站' },
+          { id: 'cn-m-4', region: 'shanghai', cat: 'mall', name: '上海前灘太古里＆蔦屋書店', badge: '最美公園式商場', area: '上海', lat: 31.1520, lng: 121.4810, highlight: '開放式雙層綠意街區、450 公尺空中天空環道與超美蔦屋書店', hours: '10:00–22:00', transit: '東方體育中心站直結' },
+          { id: 'cn-k-1', region: 'shanghai', cat: 'market', name: '豫園商城＆城隍廟燈會老街', badge: '江南古風燈會', area: '上海', lat: 31.2272, lng: 121.4921, highlight: '飛簷斗拱九曲橋夜景、傳統工藝伴手禮與上海經典小吃一條街', hours: '09:00–22:00', transit: '豫園站步行 5 分' },
+          { id: 'cn-k-5', region: 'shanghai', cat: 'market', name: '田子坊＆思南公館文創巷弄', badge: '老上海弄堂市集', area: '上海', lat: 31.2094, lng: 121.4694, highlight: '石庫門紅磚弄堂手作選物、雪花膏伴手禮、復古明信片與特色咖啡館', hours: '10:00–22:00', transit: '打浦橋站 1 號出口步行 2 分' },
+          { id: 'cn-k-6', region: 'shanghai', cat: 'market', name: '吳江路美食街＆泗涇夜市', badge: '上海人氣宵夜街', area: '上海', lat: 31.2300, lng: 121.4638, highlight: '市中心南京西路旁小吃林立（小楊生煎／紅寶石蛋糕）；若愛露天夜市可搭 9 號線去泗涇夜市', hours: '10:00–22:30', transit: '南京西路站 4 號出口' },
+          { id: 'cn-s-1', region: 'shanghai', cat: 'snack', name: '國際飯店西餅屋蝴蝶酥＆小楊生煎', badge: '上海伴手禮霸主', area: '上海', lat: 31.2345, lng: 121.4718, highlight: '奶香酥脆原味／芝士蝴蝶酥（建議早去少排隊），搭配爆汁焦底小楊生煎包', hours: '08:00–20:00', transit: '人民廣場站 8 號出口' },
+          { id: 'cn-s-2', region: 'shanghai', cat: 'snack', name: '沈大成青團＆鮮肉月餅（南京東路總店）', badge: '百年糕點老字號', area: '上海', lat: 31.2356, lng: 121.4789, highlight: '現烤酥皮鮮肉月餅、蛋黃肉鬆青團、雙釀團與條頭糕必買', hours: '07:00–21:00', transit: '人民廣場／南京東路站步行 5 分' },
+          { id: 'cn-s-3', region: 'shanghai', cat: 'snack', name: '阿嬤手作／霸王茶姬／紅寶石奶油小方', badge: '上海人氣茶飲甜點', area: '上海', lat: 31.2218, lng: 121.4750, highlight: '超人氣手打米麻薯奶茶、伯牙絕弦鮮奶茶，搭配上海國民甜點紅寶石鮮奶小方', hours: '10:00–22:00', transit: '新天地／南京西路商圈' },
+          // ===== 蘇州 (Suzhou) =====
+          { id: 'cn-a-13', region: 'shanghai', cat: 'attraction', name: '蘇州拙政園＆蘇州博物館（貝聿銘設計）', badge: '四大名園＋建築奇蹟', area: '蘇州', lat: 31.3243, lng: 120.6285, highlight: '中國古典園林巔峰「拙政園」，隔壁即建築大師貝聿銘絕美幾何光影蘇州博物館（博物館須免費提前預約）', hours: '07:30–17:30（博物館週一休）', transit: '蘇州軌交 6 號線拙政園蘇博站' },
+          { id: 'cn-a-14', region: 'shanghai', cat: 'attraction', name: '虎丘山風景區（千年雲岩寺斜塔）', badge: '吳中第一名勝', area: '蘇州', lat: 31.3372, lng: 120.5762, highlight: '千年東方比薩斜塔、劍池奇觀與萬景山莊蘇派盆景', hours: '07:30–17:30', transit: '蘇州軌交 6 號線虎丘站或遊 1 公車' },
+          { id: 'cn-a-15', region: 'shanghai', cat: 'attraction', name: '留園＆寒山寺', badge: '古典園林＋千年鐘聲', area: '蘇州', lat: 31.3156, lng: 120.5924, highlight: '以曲折迴廊與冠雲峰聞名的留園，順遊「楓橋夜泊」寒山寺聽鐘祈福', hours: '07:30–17:30', transit: '蘇州軌交 2 號線石路站轉公車或滴滴 10 分' },
+          { id: 'cn-a-16', region: 'shanghai', cat: 'attraction', name: '周莊古鎮／同里古鎮', badge: '中國第一水鄉', area: '蘇州', lat: 31.1162, lng: 120.8511, highlight: '經典雙橋倒影、乘手搖烏篷船聽船娘唱江南小調、逛沈廳與退思園', hours: '08:00–21:00', transit: '蘇州軌交 4 號線同里站／旅遊專線直達周莊' },
+          { id: 'cn-m-5', region: 'shanghai', cat: 'mall', name: '蘇州中心商場＆東方之門（金雞湖）', badge: '蘇州最大濱湖商場', area: '蘇州', lat: 31.3168, lng: 120.6788, highlight: '緊鄰地標「大秋褲」東方之門，逛完商場直走金雞湖畔賞音樂噴泉與摩天輪夜景', hours: '10:00–22:00', transit: '蘇州軌交 1/3 號線東方之門站直結' },
+          { id: 'cn-m-6', region: 'shanghai', cat: 'mall', name: '蘇州誠品生活（金雞湖東）', badge: '大陸首家誠品旗艦', area: '蘇州', lat: 31.3212, lng: 120.7138, highlight: '72 階大型文青書梯必拍打卡、蘇繡文創選物與質感設計餐廳', hours: '10:00–22:00', transit: '蘇州軌交 1 號線時代廣場站步行 5 分' },
+          { id: 'cn-k-7', region: 'shanghai', cat: 'market', name: '蘇州平江路歷史街區', badge: '水陸並行千年古街', area: '蘇州', lat: 31.3145, lng: 120.6345, highlight: '小橋流水粉牆黛瓦！聽蘇州評彈《聲聲慢》、穿旗袍漢服拍照與逛手作小店', hours: '全天開放（店家約 09:30–22:00）', transit: '蘇州軌交 1 號線相門站步行 6 分' },
+          { id: 'cn-k-8', region: 'shanghai', cat: 'market', name: '七里山塘街夜景', badge: '姑蘇第一名街', area: '蘇州', lat: 31.3189, lng: 120.6025, highlight: '傍晚華燈初上紅燈籠倒映運河如畫，推薦搭古運河遊船配古戲台夜景', hours: '全天開放（亮燈 18:30–22:00）', transit: '蘇州軌交 2 號線山塘街站步行 5 分' },
+          { id: 'cn-s-4', region: 'shanghai', cat: 'snack', name: '蘇州啞巴生煎（臨頓路總店）', badge: '蘇州必吃排隊王', area: '蘇州', lat: 31.3168, lng: 120.6318, highlight: '皮薄底脆、湯汁甘甜爆漿的蘇式生煎，搭泡泡小餛飩與赤豆小圓子超滿足', hours: '06:00–18:30', transit: '臨頓路站步行 4 分' },
+          { id: 'cn-s-5', region: 'shanghai', cat: 'snack', name: '長發西餅鮮肉月餅＆梅花糕（觀前／平江路）', badge: '姑蘇傳統甜鹹小吃', area: '蘇州', lat: 31.3128, lng: 120.6275, highlight: '現烤千層酥皮鮮肉月餅、熱騰騰小圓子梅花糕與沁甜桂花糖粥', hours: '08:30–21:00', transit: '察院場／臨頓路站' },
+          // ===== 杭州 (Hangzhou) =====
+          { id: 'cn-a-17', region: 'shanghai', cat: 'attraction', name: '杭州西湖（斷橋殘雪・蘇堤・三潭印月）', badge: '世界文化遺產', area: '杭州', lat: 30.2588, lng: 120.1510, highlight: '搭西湖遊船登湖心「三潭印月」（一元紙幣背面實景），漫步白堤、蘇堤與曲院風荷', hours: '全天開放（遊船約 08:00–17:00）', transit: '杭州地鐵 1 號線龍翔橋站步行 5 分' },
+          { id: 'cn-a-18', region: 'shanghai', cat: 'attraction', name: '靈隱寺＆飛來峰石窟（順遊法喜寺）', badge: '千年古剎求手串', area: '杭州', lat: 30.2408, lng: 120.1014, highlight: '江南最負盛名古剎參拜求十八籽手串、五代宋元摩崖造像，順搭接駁車去法喜寺拍黃牆御守', hours: '07:00–18:00', transit: '地鐵黃龍洞／龍翔橋轉靈隱專線公車' },
+          { id: 'cn-a-19', region: 'shanghai', cat: 'attraction', name: '雷峰塔景區＆南屏晚鐘', badge: '俯瞰西湖夕陽絕景', area: '杭州', lat: 30.2312, lng: 120.1489, highlight: '有電梯輕鬆登頂 360° 眺望西湖夕照與遠山倒影，塔底保留宋代古塔遺址', hours: '08:00–20:00', transit: '西湖南線公車淨寺站／滴滴約 10 分' },
+          { id: 'cn-a-20', region: 'shanghai', cat: 'attraction', name: '烏鎮西柵景區（江南夜景水鄉王）', badge: '蘇杭必訪古鎮夜景', area: '杭州', lat: 30.7458, lng: 120.4832, highlight: '夜色最迷人的江南水鄉！紅燈籠倒映運河、搭夜間搖櫓船、逛草木本色染坊與木心美術館', hours: '09:00–22:00（推薦住一晚）', transit: '高鐵至桐鄉站轉 K282 公車／杭州客運大巴約 1.5 小時' },
+          { id: 'cn-m-7', region: 'shanghai', cat: 'mall', name: '杭州湖濱銀泰 in77（西湖畔）', badge: '西湖最強購物街區', area: '杭州', lat: 30.2555, lng: 120.1628, highlight: '橫跨 A–E 五大區，匯聚國際精品、泡泡瑪特旗艦、茶飲甜點與緊鄰西湖音樂噴泉', hours: '10:00–22:00', transit: '杭州地鐵 1 號線龍翔橋站直結' },
+          { id: 'cn-m-8', region: 'shanghai', cat: 'mall', name: '杭州萬象城＆錢江新城燈光秀', badge: '頂級百貨＋巨幕燈光秀', area: '杭州', lat: 30.2530, lng: 120.2145, highlight: '高質感百貨與滑冰場，晚上步行至城市陽台看錢塘江「日月同輝」巨型建築燈光秀', hours: '10:00–22:00（燈光秀約 19:30 / 20:30）', transit: '杭州地鐵 2/4 號線錢江路站' },
+          { id: 'cn-k-9', region: 'shanghai', cat: 'market', name: '河坊街＆南宋御街', badge: '南宋古風老街', area: '杭州', lat: 30.2412, lng: 120.1682, highlight: '百年胡慶餘堂、王星記摺扇、方回春堂與熱鬧杭式古街小吃伴手禮', hours: '09:00–22:00', transit: '杭州地鐵 7 號線吳山廣場站／1 號線定安路站' },
+          { id: 'cn-k-10', region: 'shanghai', cat: 'market', name: '杭州武林夜市', badge: '杭州人氣第一夜市', area: '杭州', lat: 30.2642, lng: 120.1618, highlight: '創意手作攤位、現烤武林大魷魚、蔥包燴、冰粉與年輕人最愛夜間市集', hours: '17:00–23:30', transit: '杭州地鐵 1/2 號線鳳起路站步行 5 分' },
+          { id: 'cn-k-11', region: 'shanghai', cat: 'market', name: '小河直街歷史文化街區', badge: '大運河文青老街', area: '杭州', lat: 30.3095, lng: 120.1415, highlight: '京杭大運河畔白牆黛瓦枕水街區，超夯簪花旅拍、質感咖啡館與 3 元水上巴士體驗', hours: '全天開放', transit: '杭州地鐵 10 號線北大橋站或搭運河水上巴士 1 號線' },
+          { id: 'cn-s-6', region: 'shanghai', cat: 'snack', name: '孫奶奶蔥包燴＆吳山酥油餅', badge: '杭州在地銅板美食', area: '杭州', lat: 30.2375, lng: 120.1710, highlight: '春捲皮裹油條小蔥壓烤刷甜麵醬的道地蔥包燴，配層層金黃酥脆吳山酥油餅', hours: '08:00–19:00', transit: '定安路／吳山廣場站步行 8 分' },
+          { id: 'cn-s-7', region: 'shanghai', cat: 'snack', name: '知味觀定勝糕＆龍井茶冰淇淋', badge: '西湖茶香點心', area: '杭州', lat: 30.2558, lng: 120.1632, highlight: '鬆軟豆沙桂花定勝糕、條頭糕、片兒川，再配一杯現泡明前西湖龍井與茶香冰淇淋', hours: '08:00–21:00', transit: '龍翔橋站湖濱步行街' },
+          // ===== Beijing / Chengdu / Guangzhou / Xi'an =====
           { id: 'cn-a-4', region: 'beijing', cat: 'attraction', name: '北京故宮博物院＆景山公園', badge: '世界文化遺產', area: '北京', lat: 39.9163, lng: 116.3972, highlight: '紫禁城紅牆黃瓦皇家宮殿，神武門出站登景山萬春亭俯瞰全景（週一休館）', hours: '08:30–17:00（需提前 7 天預約）', transit: '天安門東站步行' },
           { id: 'cn-a-5', region: 'beijing', cat: 'attraction', name: '慕田峪長城', badge: '最美萬里長城段', area: '北京', lat: 40.4319, lng: 116.5603, highlight: '植被茂密、敵樓密集且人潮較八達嶺少，還可搭纜車＋滑道下山超好玩', hours: '07:30–18:00', transit: '前門／東直門景區專線大巴或包車約 1.5 小時' },
           { id: 'cn-k-2', region: 'beijing', cat: 'market', name: '南鑼鼓巷＆什剎海胡同', badge: '老北京胡同風情', area: '北京', lat: 39.9374, lng: 116.4032, highlight: '青磚灰瓦四合院、文創小店、糖葫蘆與什剎海傍晚湖畔散步', hours: '全天開放', transit: '南鑼鼓巷站直達' },
-          // Chengdu / Chongqing
           { id: 'cn-a-6', region: 'chengdu', cat: 'attraction', name: '成都大熊貓繁育研究基地', badge: '近距離看花花熊貓', area: '成都・重慶', lat: 30.7330, lng: 104.1456, highlight: '建議 07:30 開園就入園，看大熊貓與小熊貓最活躍吃竹子的萌樣', hours: '07:30–18:00', transit: '地鐵 3 號線熊貓大道站轉接駁車' },
           { id: 'cn-m-2', region: 'chengdu', cat: 'mall', name: '成都太古里＆IFS 爬牆熊貓', badge: '古寺旁的潮奢街區', area: '成都・重慶', lat: 30.6537, lng: 104.0819, highlight: '千歲大慈寺與川西青瓦街區結合一線品牌，IFS 頂樓必拍爬牆大熊貓', hours: '10:00–22:00', transit: '春熙路站直結' },
           { id: 'cn-a-7', region: 'chengdu', cat: 'attraction', name: '重慶洪崖洞＆李子壩輕軌穿樓', badge: '賽博朋克 8D 山城', area: '成都・重慶', lat: 29.5625, lng: 106.5789, highlight: '千與千尋般的十層懸崖吊腳樓夜景，搭高鐵從成都僅 1.5 小時即達', hours: '亮燈約 19:30–23:00', transit: '重慶軌道交通小什字站' },
-          // Guangzhou / Shenzhen
           { id: 'cn-a-8', region: 'guangzhou', cat: 'attraction', name: '廣州塔（小蠻腰）＆珠江夜遊', badge: '羊城第一地標', area: '廣州・深圳', lat: 23.1065, lng: 113.3245, highlight: '450 公尺戶外摩天輪與珠江遊船賞兩岸五彩霓虹夜景', hours: '09:30–22:30', transit: '廣州地鐵 3 號線廣州塔站' },
           { id: 'cn-k-3', region: 'guangzhou', cat: 'market', name: '永慶坊＆沙面島歷史街區', badge: '嶺南騎樓文創', area: '廣州・深圳', lat: 23.1128, lng: 113.2374, highlight: '月亮橋夜景、李小龍祖居、粵劇博物館與歐式沙面島漫步', hours: '全天開放', transit: '黃沙站步行 6 分' },
-          // Xi'an
           { id: 'cn-a-9', region: 'xian', cat: 'attraction', name: '秦始皇帝陵博物院（兵馬俑）', badge: '世界第八大奇蹟', area: '西安', lat: 34.3841, lng: 109.2785, highlight: '震撼的一二三號兵馬俑坑與銅車馬館（建議預約中文導覽講解）', hours: '08:30–17:00', transit: '地鐵 9 號線華清池站轉 613 路公車或包車' },
           { id: 'cn-k-4', region: 'xian', cat: 'market', name: '大唐不夜城＆大雁塔夜景', badge: '盛唐不夜天奇景', area: '西安', lat: 34.2145, lng: 108.9642, highlight: '免費古風街頭實景演出、漢服旅拍與亞洲最大大雁塔音樂噴泉', hours: '全天（夜間演出 19:00 起）', transit: '大雁塔站／大唐芙蓉園站' }
         ],
         starterSpots: {
           shanghai: [
-            { day: 1, name: '浦東／虹橋機場抵達 → 南京路步行街＆外灘夜景', lat: 31.2400, lng: 121.4906, time: '下午～晚上', status: '已確認', category: '景觀地標', icon: '🌆', transit: '磁浮列車／地鐵 2 號線至南京東路', notes: '晚上 19:00 外灘準時亮燈，必拍對岸陸家嘴東方明珠與三件套！' },
-            { day: 2, name: '武康大樓＆安福路文青散步 → 新天地', lat: 31.2063, lng: 121.4375, time: '09:30 上午～下午', status: '已確認', category: '景點', icon: '☕', transit: '地鐵 10 號線交通大學站', notes: '逛法租界梧桐街區喝咖啡、打卡石庫門新天地與人和館本幫菜。' },
-            { day: 3, name: '上海迪士尼度假區一日遊', lat: 31.1434, lng: 121.6580, time: '08:30 全天', status: '待確認', category: '景點', icon: '🎢', transit: '地鐵 11 號線迪士尼站', notes: '提前下載上海迪士尼 App 看排隊時間，必玩瘋狂動物城與煙火秀。' },
-            { day: 4, name: '豫園城隍廟＆陸家嘴高空觀景（或高鐵杭州西湖一日遊）', lat: 31.2272, lng: 121.4921, time: '10:00 全天', status: '二選一', category: '景點', icon: '🏮', transit: '地鐵 10 號線豫園站／虹橋高鐵 45 分至杭州', notes: '可選市區深度逛豫園＋陸家嘴，或搭高鐵快閃蘇州園林／杭州西湖！' },
-            { day: 5, name: '國際飯店買蝴蝶酥＆佳家湯包 → 前往機場返程', lat: 31.2345, lng: 121.4718, time: '上午採買 → 搭機', status: '待確認', category: '交通返程', icon: '✈️', transit: '地鐵 2 號線／磁浮前往機場', notes: '早點去國際飯店排蝴蝶酥伴手禮，預留 2.5–3 小時辦理登機。' }
+            { day: 1, name: '上海抵達 → 南京路步行街＆外灘萬國建築夜景', lat: 31.2400, lng: 121.4906, time: '下午～晚上', status: '已確認', category: '景觀地標', icon: '🌆', transit: '磁浮列車／地鐵 2 號線至南京東路', notes: '晚上 19:00 外灘準時亮燈，必拍對岸陸家嘴東方明珠與三件套！' },
+            { day: 2, name: '武康大樓＆安福路文青散步 → 靜安寺＆張園 → 豫園夜景', lat: 31.2063, lng: 121.4375, time: '09:30 全天', status: '已確認', category: '景點', icon: '☕', transit: '地鐵 10 號線一路順遊', notes: '上午逛法租界梧桐街區喝咖啡，午餐吃老吉士或人和館，傍晚拍豫園九曲橋點燈。' },
+            { day: 3, name: '上海迪士尼度假區（或陸家嘴上海中心＋朱家角古鎮）', lat: 31.1434, lng: 121.6580, time: '08:30 全天', status: '二選一', category: '景點', icon: '🎢', transit: '地鐵 11 號線迪士尼站', notes: '必玩全球唯一瘋狂動物城與奇夢之光煙火秀；不進樂園可改遊陸家嘴＋朱家角水鄉。' },
+            { day: 4, name: '高鐵快閃蘇州：拙政園＆蘇州博物館 → 平江路＆七里山塘夜景', lat: 31.3243, lng: 120.6285, time: '08:30 全天', status: '已確認', category: '寺廟古蹟', icon: '🏮', transit: '上海虹橋高鐵 25 分直達蘇州站', notes: '蘇州博物館記得提前預約！吃啞巴生煎與松鶴樓松鼠桂魚，傍晚逛七里山塘街。' },
+            { day: 5, name: '高鐵杭州西湖：斷橋殘雪・三潭印月・雷峰塔 → 河坊街＆湖濱銀泰', lat: 30.2588, lng: 120.1510, time: '08:30 全天', status: '待確認', category: '自然景觀', icon: '🌿', transit: '高鐵 45 分直達杭州東站轉地鐵 1 號線龍翔橋', notes: '搭西湖遊船登三潭印月島、吃樓外樓／知味觀，傍晚逛河坊街與湖濱音樂噴泉（返程前別忘國際飯店蝴蝶酥）。' }
           ],
           beijing: [
             { day: 1, name: '北京機場抵達 → 王府井＆四季民福烤鴨', lat: 39.9154, lng: 116.4046, time: '下午～晚上', status: '已確認', category: '美食', icon: '🦆', transit: '機場快線／地鐵 1 號線', notes: '第一晚先吃正宗北京果木烤鴨，散步王府井。' },
@@ -907,16 +958,17 @@
           { id: 'cn-ck-1', text: '確認台胞證有效期限（不足 6 個月建議提前換發）', done: false },
           { id: 'cn-ck-2', text: '下載「支付寶 Alipay」「微信支付」並完成實名認證與綁定台灣信用卡', done: false },
           { id: 'cn-ck-3', text: '購買免翻牆中港／中國漫遊 eSIM（可正常使用 Google、LINE）', done: false },
-          { id: 'cn-ck-4', text: '下載「高德地圖 / 百度地圖」「滴滴出行」與「鐵路 12306 / Trip.com」訂高鐵票', done: false }
+          { id: 'cn-ck-4', text: '下載「高德地圖 / 百度地圖」「滴滴出行」與「鐵路 12306 / Trip.com」訂蘇杭高鐵票', done: false },
+          { id: 'cn-ck-5', text: '熱門景點提前預約：蘇州博物館、北京故宮、上海迪士尼門票', done: false }
         ],
         shopping: [
-          { id: 'cn-sh-1', name: '上海國際飯店蝴蝶酥 / 大白兔奶糖 / 特色茶葉', place: '門市／商場', qty: '數盒', owner: '全員', note: '熱門伴手禮', done: false },
-          { id: 'cn-sh-2', name: '文創小物／熊貓周邊／各地特色糕點（稻香村、杏花樓）', place: '景區文創店／老字號', qty: '依需求', owner: '全員', note: '自由新增', done: false }
+          { id: 'cn-sh-1', name: '上海國際飯店蝴蝶酥 / 沈大成青團 / 紅寶石鮮奶小方', place: '上海門市／南京路', qty: '數盒', owner: '全員', note: '必買伴手禮', done: false },
+          { id: 'cn-sh-2', name: '杭州西湖龍井茶 / 蘇州蘇繡絲巾・碧螺春・採芝齋糖果', place: '蘇州平江路／杭州河坊街', qty: '依需求', owner: '全員', note: '江南特色伴手禮', done: false }
         ],
         packing: [
           { id: 'cn-pk-1', cat: '📄 證件金融', name: '台胞證正本（搭高鐵／飯店入住／景區預約必備）＋護照＋少量人民幣現金', done: false },
           { id: 'cn-pk-2', cat: '🔌 3C電力', name: '免翻牆漫遊 eSIM、標示清晰且具 3C 認證之行動電源（須手提）、充電線（中國電壓 220V，插頭多數相容台灣雙扁插）', done: false },
-          { id: 'cn-pk-3', cat: '👕 衣物防曬', name: '好走耐走球鞋、依季節準備保暖外套或防曬傘具', done: false }
+          { id: 'cn-pk-3', cat: '👕 衣物防曬', name: '好走耐走球鞋（逛園林與西湖日行兩萬步）、依季節準備保暖外套或折疊晴雨傘', done: false }
         ]
       },
 
@@ -2041,7 +2093,12 @@
     function shouldUseLivePois(cat) {
       var c = getActiveCountry();
       if (c.code === 'CUSTOM') return true;
-      if (typeof hasOnlyCustomRegions === 'function' && hasOnlyCustomRegions()) return true;
+      if (typeof hasOnlyCustomRegions === 'function' && hasOnlyCustomRegions()) {
+        var areaHits = cat === 'food'
+          ? (c.food || []).filter(matchesCustomRegionArea)
+          : (c.places || []).filter(function(p) { return p.cat === cat && matchesCustomRegionArea(p); });
+        return areaHits.length === 0;
+      }
       var builtIn = cat === 'food'
         ? (c.food || []).filter(function(f) { return !f.region || getActiveRegionIds().indexOf(f.region) >= 0; })
         : (c.places || []).filter(function(p) { return p.cat === cat && (!p.region || getActiveRegionIds().indexOf(p.region) >= 0); });
@@ -2458,14 +2515,28 @@
       return c.enName || c.name;
     }
 
+    function matchesCustomRegionArea(item) {
+      if (!item || !item.area) return false;
+      var areaStr = String(item.area).toLowerCase();
+      var regs = getActiveRegions();
+      for (var i = 0; i < regs.length; i++) {
+        var r = regs[i];
+        if (!r.isCustom) continue;
+        var rn = String(r.name || '').trim().toLowerCase();
+        if (rn.length >= 2 && (areaStr.indexOf(rn) >= 0 || rn.indexOf(areaStr) >= 0)) return true;
+      }
+      return false;
+    }
+
     function getActiveFoodList() {
       var c = getActiveCountry();
       var rids = getActiveRegionIds();
       if (hasOnlyCustomRegions()) {
-        return getLiveCachedPois('food');
+        var byArea = (c.food || []).filter(matchesCustomRegionArea);
+        return byArea.length ? byArea : getLiveCachedPois('food');
       }
       var builtIn = (c.food && c.food.length)
-        ? c.food.filter(function(f) { return !f.region || rids.indexOf(f.region) >= 0; })
+        ? c.food.filter(function(f) { return !f.region || rids.indexOf(f.region) >= 0 || matchesCustomRegionArea(f); })
         : [];
       if (builtIn.length) return builtIn;
       var live = getLiveCachedPois('food');
@@ -2477,17 +2548,18 @@
       var c = getActiveCountry();
       var rids = getActiveRegionIds();
       if (!cat) {
-        var allBuiltIn = hasOnlyCustomRegions() ? [] : (c.places || []).slice();
+        var allBuiltIn = hasOnlyCustomRegions() ? (c.places || []).filter(matchesCustomRegionArea) : (c.places || []).slice();
         ['mall', 'market', 'attraction', 'snack'].forEach(function(k) {
           allBuiltIn = allBuiltIn.concat(getLiveCachedPois(k));
         });
         return allBuiltIn;
       }
       if (hasOnlyCustomRegions()) {
-        return getLiveCachedPois(cat);
+        var byAreaP = (c.places || []).filter(function(p) { return p.cat === cat && matchesCustomRegionArea(p); });
+        return byAreaP.length ? byAreaP : getLiveCachedPois(cat);
       }
       var filtered = (c.places || []).filter(function(p) {
-        return p.cat === cat && (!p.region || rids.indexOf(p.region) >= 0);
+        return p.cat === cat && (!p.region || rids.indexOf(p.region) >= 0 || matchesCustomRegionArea(p));
       });
       if (filtered.length) return filtered;
       var live = getLiveCachedPois(cat);
