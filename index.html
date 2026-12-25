@@ -1523,6 +1523,576 @@
     })();
 
     // =========================================================================
+    // 1C. WORLDWIDE COUNTRY METADATA, LIVE POI DISCOVERY & TWD FX CONVERTER
+    // =========================================================================
+    const CURRENCY_CATALOG = {
+      TWD: { code: 'TWD', name: '新台幣', symbol: 'NT$', flag: '🇹🇼', fallbackPerTwd: 1, unitStep: 1, quickAmounts: [100, 500, 1000, 3000] },
+      JPY: { code: 'JPY', name: '日圓', symbol: '¥', flag: '🇯🇵', fallbackPerTwd: 4.78, unitStep: 100, quickAmounts: [500, 1000, 3000, 10000] },
+      THB: { code: 'THB', name: '泰銖', symbol: '฿', flag: '🇹🇭', fallbackPerTwd: 1.07, unitStep: 1, quickAmounts: [100, 300, 500, 1000] },
+      KRW: { code: 'KRW', name: '韓元', symbol: '₩', flag: '🇰🇷', fallbackPerTwd: 44.2, unitStep: 1000, quickAmounts: [5000, 10000, 30000, 50000] },
+      MYR: { code: 'MYR', name: '馬來西亞令吉', symbol: 'RM', flag: '🇲🇾', fallbackPerTwd: 0.138, unitStep: 1, quickAmounts: [10, 50, 100, 300] },
+      VND: { code: 'VND', name: '越南盾', symbol: '₫', flag: '🇻🇳', fallbackPerTwd: 785, unitStep: 10000, quickAmounts: [50000, 100000, 200000, 500000] },
+      SGD: { code: 'SGD', name: '新加坡幣', symbol: 'S$', flag: '🇸🇬', fallbackPerTwd: 0.0415, unitStep: 1, quickAmounts: [10, 20, 50, 100] },
+      HKD: { code: 'HKD', name: '港幣', symbol: 'HK$', flag: '🇭🇰', fallbackPerTwd: 0.242, unitStep: 1, quickAmounts: [50, 100, 300, 500] },
+      MOP: { code: 'MOP', name: '澳門幣', symbol: 'MOP$', flag: '🇲🇴', fallbackPerTwd: 0.249, unitStep: 1, quickAmounts: [50, 100, 300, 500] },
+      CNY: { code: 'CNY', name: '人民幣', symbol: '¥', flag: '🇨🇳', fallbackPerTwd: 0.224, unitStep: 1, quickAmounts: [50, 100, 200, 500] },
+      IDR: { code: 'IDR', name: '印尼盾', symbol: 'Rp', flag: '🇮🇩', fallbackPerTwd: 498, unitStep: 10000, quickAmounts: [50000, 100000, 200000, 500000] },
+      PHP: { code: 'PHP', name: '菲律賓披索', symbol: '₱', flag: '🇵🇭', fallbackPerTwd: 1.79, unitStep: 1, quickAmounts: [100, 500, 1000, 3000] },
+      EUR: { code: 'EUR', name: '歐元', symbol: '€', flag: '🇪🇺', fallbackPerTwd: 0.0292, unitStep: 1, quickAmounts: [10, 25, 50, 100] },
+      GBP: { code: 'GBP', name: '英鎊', symbol: '£', flag: '🇬🇧', fallbackPerTwd: 0.0246, unitStep: 1, quickAmounts: [10, 25, 50, 100] },
+      CHF: { code: 'CHF', name: '瑞士法郎', symbol: 'CHF', flag: '🇨🇭', fallbackPerTwd: 0.0276, unitStep: 1, quickAmounts: [10, 25, 50, 100] },
+      USD: { code: 'USD', name: '美元', symbol: 'US$', flag: '🇺🇸', fallbackPerTwd: 0.0312, unitStep: 1, quickAmounts: [10, 20, 50, 100] },
+      AUD: { code: 'AUD', name: '澳幣', symbol: 'A$', flag: '🇦🇺', fallbackPerTwd: 0.0485, unitStep: 1, quickAmounts: [10, 25, 50, 100] },
+      CAD: { code: 'CAD', name: '加幣', symbol: 'C$', flag: '🇨🇦', fallbackPerTwd: 0.0438, unitStep: 1, quickAmounts: [10, 25, 50, 100] },
+      NZD: { code: 'NZD', name: '紐幣', symbol: 'NZ$', flag: '🇳🇿', fallbackPerTwd: 0.0535, unitStep: 1, quickAmounts: [10, 25, 50, 100] },
+      TRY: { code: 'TRY', name: '土耳其里拉', symbol: '₺', flag: '🇹🇷', fallbackPerTwd: 1.12, unitStep: 1, quickAmounts: [100, 300, 500, 1000] },
+      AED: { code: 'AED', name: '阿聯酋迪拉姆', symbol: 'AED', flag: '🇦🇪', fallbackPerTwd: 0.115, unitStep: 1, quickAmounts: [50, 100, 200, 500] },
+      INR: { code: 'INR', name: '印度盧比', symbol: '₹', flag: '🇮🇳', fallbackPerTwd: 2.65, unitStep: 100, quickAmounts: [100, 500, 1000, 2000] },
+      SEK: { code: 'SEK', name: '瑞典克朗', symbol: 'kr', flag: '🇸🇪', fallbackPerTwd: 0.335, unitStep: 1, quickAmounts: [50, 100, 300, 500] },
+      NOK: { code: 'NOK', name: '挪威克朗', symbol: 'kr', flag: '🇳🇴', fallbackPerTwd: 0.342, unitStep: 1, quickAmounts: [50, 100, 300, 500] },
+      DKK: { code: 'DKK', name: '丹麥克朗', symbol: 'kr', flag: '🇩🇰', fallbackPerTwd: 0.218, unitStep: 1, quickAmounts: [50, 100, 200, 500] },
+      ISK: { code: 'ISK', name: '冰島克朗', symbol: 'kr', flag: '🇮🇸', fallbackPerTwd: 4.35, unitStep: 100, quickAmounts: [1000, 3000, 5000, 10000] },
+      CZK: { code: 'CZK', name: '捷克克朗', symbol: 'Kč', flag: '🇨🇿', fallbackPerTwd: 0.74, unitStep: 1, quickAmounts: [100, 300, 500, 1000] },
+      MXN: { code: 'MXN', name: '墨西哥披索', symbol: 'MX$', flag: '🇲🇽', fallbackPerTwd: 0.62, unitStep: 1, quickAmounts: [100, 300, 500, 1000] }
+    };
+
+    const WORLD_ISO_META = {
+      MY: { flag: '🇲🇾', curr: 'MYR', tz: 8, kw: ['馬來西亞', '大馬', '吉隆坡', '檳城', '沙巴', '亞庇', '馬六甲', 'malaysia', 'kuala lumpur', 'penang'] },
+      ID: { flag: '🇮🇩', curr: 'IDR', tz: 8, kw: ['印尼', '峇里島', '巴厘島', '雅加達', 'indonesia', 'bali', 'jakarta'] },
+      PH: { flag: '🇵🇭', curr: 'PHP', tz: 8, kw: ['菲律賓', '宿霧', '長灘島', '馬尼拉', '薄荷島', 'philippines', 'cebu', 'boracay', 'manila'] },
+      CN: { flag: '🇨🇳', curr: 'CNY', tz: 8, kw: ['中國', '大陸', '上海', '北京', '成都', '廣州', '深圳', '杭州', '重慶', 'china', 'shanghai', 'beijing'] },
+      MO: { flag: '🇲🇴', curr: 'MOP', tz: 8, kw: ['澳門', 'macau', 'macao'] },
+      HK: { flag: '🇭🇰', curr: 'HKD', tz: 8, kw: ['香港', 'hong kong'] },
+      SG: { flag: '🇸🇬', curr: 'SGD', tz: 8, kw: ['新加坡', 'singapore'] },
+      JP: { flag: '🇯🇵', curr: 'JPY', tz: 9, kw: ['日本', '東京', '大阪', '京都', '北海道', '沖繩', '福岡', '名古屋', 'japan', 'tokyo', 'osaka'] },
+      KR: { flag: '🇰🇷', curr: 'KRW', tz: 9, kw: ['韓國', '南韓', '首爾', '釜山', '濟州', 'korea', 'seoul', 'busan'] },
+      TH: { flag: '🇹🇭', curr: 'THB', tz: 7, kw: ['泰國', '曼谷', '清邁', '普吉', '芭達雅', '北碧', 'thailand', 'bangkok'] },
+      VN: { flag: '🇻🇳', curr: 'VND', tz: 7, kw: ['越南', '峴港', '胡志明', '河內', '富國島', '會安', 'vietnam', 'danang', 'hanoi'] },
+      TW: { flag: '🇹🇼', curr: 'TWD', tz: 8, kw: ['台灣', '臺灣', '台北', '台中', '台南', '高雄', '花蓮', 'taiwan'] },
+      KH: { flag: '🇰🇭', curr: 'USD', tz: 7, kw: ['柬埔寨', '吳哥窟', '暹粒', '金邊', 'cambodia'] },
+      ES: { flag: '🇪🇸', curr: 'EUR', tz: 1, kw: ['西班牙', '巴塞隆納', '馬德里', 'spain', 'barcelona', 'madrid'] },
+      DE: { flag: '🇩🇪', curr: 'EUR', tz: 1, kw: ['德國', '柏林', '慕尼黑', '法蘭克福', 'germany', 'munich', 'berlin'] },
+      NL: { flag: '🇳🇱', curr: 'EUR', tz: 1, kw: ['荷蘭', '阿姆斯特丹', 'netherlands', 'amsterdam'] },
+      AT: { flag: '🇦🇹', curr: 'EUR', tz: 1, kw: ['奧地利', '維也納', '薩爾茲堡', 'austria', 'vienna'] },
+      BE: { flag: '🇧🇪', curr: 'EUR', tz: 1, kw: ['比利時', '布魯塞爾', '布魯日', 'belgium'] },
+      PT: { flag: '🇵🇹', curr: 'EUR', tz: 0, kw: ['葡萄牙', '里斯本', '波多', 'portugal', 'lisbon'] },
+      GR: { flag: '🇬🇷', curr: 'EUR', tz: 2, kw: ['希臘', '雅典', '聖托里尼', 'greece', 'santorini'] },
+      FI: { flag: '🇫🇮', curr: 'EUR', tz: 2, kw: ['芬蘭', '赫爾辛基', '羅瓦涅米', 'finland'] },
+      FR: { flag: '🇫🇷', curr: 'EUR', tz: 1, kw: ['法國', '巴黎', '尼斯', 'france', 'paris'] },
+      IT: { flag: '🇮🇹', curr: 'EUR', tz: 1, kw: ['義大利', '羅馬', '米蘭', '威尼斯', '佛羅倫斯', 'italy', 'rome'] },
+      CH: { flag: '🇨🇭', curr: 'CHF', tz: 1, kw: ['瑞士', '蘇黎世', '少女峰', '策馬特', 'switzerland'] },
+      GB: { flag: '🇬🇧', curr: 'GBP', tz: 0, kw: ['英國', '倫敦', '愛丁堡', 'uk', 'united kingdom', 'london'] },
+      SE: { flag: '🇸🇪', curr: 'SEK', tz: 1, kw: ['瑞典', '斯德哥爾摩', 'sweden'] },
+      NO: { flag: '🇳🇴', curr: 'NOK', tz: 1, kw: ['挪威', '奧斯陸', '卑爾根', 'norway'] },
+      DK: { flag: '🇩🇰', curr: 'DKK', tz: 1, kw: ['丹麥', '哥本哈根', 'denmark'] },
+      IS: { flag: '🇮🇸', curr: 'ISK', tz: 0, kw: ['冰島', '雷克雅維克', 'iceland'] },
+      CZ: { flag: '🇨🇿', curr: 'CZK', tz: 1, kw: ['捷克', '布拉格', 'czech', 'prague'] },
+      TR: { flag: '🇹🇷', curr: 'TRY', tz: 3, kw: ['土耳其', '伊斯坦堡', '卡帕多奇亞', 'turkey', 'istanbul'] },
+      AE: { flag: '🇦🇪', curr: 'AED', tz: 4, kw: ['杜拜', '阿布達比', '阿聯', 'dubai', 'uae'] },
+      IN: { flag: '🇮🇳', curr: 'INR', tz: 5.5, kw: ['印度', '新德里', '孟買', 'india'] },
+      US: { flag: '🇺🇸', curr: 'USD', tz: -8, kw: ['美國', '紐約', '洛杉磯', '舊金山', '夏威夷', '關島', 'usa', 'united states'] },
+      CA: { flag: '🇨🇦', curr: 'CAD', tz: -8, kw: ['加拿大', '溫哥華', '多倫多', '班夫', 'canada', 'vancouver', 'toronto'] },
+      MX: { flag: '🇲🇽', curr: 'MXN', tz: -6, kw: ['墨西哥', '坎昆', 'mexico'] },
+      AU: { flag: '🇦🇺', curr: 'AUD', tz: 10, kw: ['澳洲', '雪梨', '墨爾本', '布里斯本', 'australia', 'sydney'] },
+      NZ: { flag: '🇳🇿', curr: 'NZD', tz: 12, kw: ['紐西蘭', '奧克蘭', '皇后鎮', '基督城', 'new zealand', 'auckland', 'queenstown'] }
+    };
+
+    function detectWorldCountryMeta(isoCode, textHint) {
+      var up = String(isoCode || '').trim().toUpperCase();
+      if (up && WORLD_ISO_META[up]) return WORLD_ISO_META[up];
+      var txt = String(textHint || '').toLowerCase();
+      if (txt) {
+        var keys = Object.keys(WORLD_ISO_META);
+        for (var i = 0; i < keys.length; i++) {
+          var meta = WORLD_ISO_META[keys[i]];
+          for (var j = 0; j < meta.kw.length; j++) {
+            if (txt.indexOf(meta.kw[j].toLowerCase()) >= 0) return meta;
+          }
+        }
+      }
+      if (up && up.length === 2 && /^[A-Z]{2}$/.test(up)) {
+        var flag = String.fromCodePoint(0x1F1E6 + up.charCodeAt(0) - 65, 0x1F1E6 + up.charCodeAt(1) - 65);
+        return { flag: flag, curr: 'USD', tz: 8 };
+      }
+      return null;
+    }
+
+    function formatCurrencyLabel(code) {
+      var info = CURRENCY_CATALOG[code] || CURRENCY_CATALOG.USD;
+      return info.code + ' ' + info.name;
+    }
+
+    function getActiveCurrencyCode() {
+      var cfg = getTripConfig();
+      if (cfg.countryCode === 'CUSTOM') {
+        if (cfg.customCurrencyCode && CURRENCY_CATALOG[cfg.customCurrencyCode]) return cfg.customCurrencyCode;
+        var parsedCode = String(cfg.customCurrency || '').trim().split(/\s+/)[0].toUpperCase();
+        if (CURRENCY_CATALOG[parsedCode] && parsedCode !== 'USD') return parsedCode;
+        var det = detectWorldCountryMeta(cfg.customIsoCode, (cfg.customCountryName || '') + ' ' + (cfg.customRegionName || ''));
+        if (det && det.curr && CURRENCY_CATALOG[det.curr]) return det.curr;
+        return CURRENCY_CATALOG[parsedCode] ? parsedCode : 'USD';
+      }
+      var ac = getActiveCountry();
+      var code = String(ac.currency || 'USD').trim().split(/\s+/)[0].toUpperCase();
+      return CURRENCY_CATALOG[code] ? code : 'USD';
+    }
+
+    // =========================================================================
+    // LIVE EXCHANGE RATE ENGINE (TWD <-> LOCAL CURRENCY)
+    // =========================================================================
+    var FX_CACHE_KEY = 'global_trip_fx_cache_v1';
+    var fxState = {
+      ratesFromTwd: {},
+      updatedAt: 0,
+      source: 'offline',
+      loading: false,
+      overrideCurr: null,
+      collapsed: false,
+      localVal: '',
+      twdVal: ''
+    };
+
+    (function loadCachedFx() {
+      try {
+        var raw = JSON.parse(safeGet(FX_CACHE_KEY, 'null'));
+        if (raw && raw.rates && typeof raw.rates === 'object') {
+          fxState.ratesFromTwd = raw.rates;
+          fxState.updatedAt = raw.updatedAt || 0;
+          fxState.source = 'live';
+        }
+      } catch (e) {}
+    })();
+
+    function getConverterCurrencyCode() {
+      if (fxState.overrideCurr && CURRENCY_CATALOG[fxState.overrideCurr]) return fxState.overrideCurr;
+      var activeCode = getActiveCurrencyCode();
+      return activeCode === 'TWD' ? 'JPY' : activeCode;
+    }
+
+    function getRatePerTwd(currCode) {
+      if (currCode === 'TWD') return 1;
+      if (fxState.ratesFromTwd && typeof fxState.ratesFromTwd[currCode] === 'number' && fxState.ratesFromTwd[currCode] > 0) {
+        return fxState.ratesFromTwd[currCode];
+      }
+      var info = CURRENCY_CATALOG[currCode];
+      return info ? info.fallbackPerTwd : 0.0312;
+    }
+
+    function formatFxNum(n) {
+      if (!isFinite(n) || isNaN(n)) return '';
+      if (n === 0) return '0';
+      var abs = Math.abs(n);
+      if (abs >= 1000) return String(Math.round(n));
+      if (abs >= 10) return String(Number(n.toFixed(1)));
+      if (abs >= 1) return String(Number(n.toFixed(2)));
+      return String(Number(n.toFixed(3)));
+    }
+
+    function fetchLiveExchangeRates(force) {
+      if (!navigator.onLine) {
+        if (force) showToast('目前離線中，使用內建參考匯率');
+        return;
+      }
+      var age = Date.now() - (fxState.updatedAt || 0);
+      if (!force && fxState.updatedAt && age < 6 * 3600 * 1000) return;
+      if (fxState.loading) return;
+      fxState.loading = true;
+      fetch('https://open.er-api.com/v6/latest/TWD')
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(data) {
+          if (data && data.result === 'success' && data.rates) {
+            fxState.ratesFromTwd = data.rates;
+            fxState.updatedAt = Date.now();
+            fxState.source = 'live';
+            safeSet(FX_CACHE_KEY, JSON.stringify({ rates: data.rates, updatedAt: fxState.updatedAt }));
+            if (force) showToast('💱 已更新最新即時匯率！');
+            recalcFxInputsInDom();
+            refreshFxCardBadge();
+          } else if (force) {
+            showToast('匯率服務暫時無法取得，沿用快取參考匯率');
+          }
+        })
+        .catch(function() {
+          if (force) showToast('匯率更新失敗，暫用離線參考匯率');
+        })
+        .then(function() {
+          fxState.loading = false;
+        });
+    }
+
+    function setAllFxRoleValue(role, val, skipActive) {
+      var els = document.querySelectorAll('[data-fx-role="' + role + '"]');
+      for (var i = 0; i < els.length; i++) {
+        if (skipActive && els[i] === document.activeElement) continue;
+        els[i].value = val;
+      }
+    }
+
+    function setAllFxRoleText(role, text) {
+      var els = document.querySelectorAll('[data-fx-role="' + role + '"]');
+      for (var i = 0; i < els.length; i++) {
+        els[i].textContent = text;
+      }
+    }
+
+    function refreshFxCardBadge() {
+      var code = getConverterCurrencyCode();
+      var info = CURRENCY_CATALOG[code] || CURRENCY_CATALOG.USD;
+      var perTwd = getRatePerTwd(code);
+      var step = info.unitStep || 1;
+      var twdForStep = step / perTwd;
+      setAllFxRoleText('headline', step.toLocaleString() + ' ' + code + ' ≈ ' + formatFxNum(twdForStep) + ' TWD');
+      setAllFxRoleText('meta', (fxState.source === 'live' && fxState.updatedAt)
+        ? ('即時匯率 · 1 TWD ≈ ' + formatFxNum(perTwd) + ' ' + code + '（' + formatShortTime(fxState.updatedAt) + '）')
+        : ('參考匯率 · 1 TWD ≈ ' + formatFxNum(perTwd) + ' ' + code));
+    }
+
+    function recalcFxInputsInDom() {
+      var code = getConverterCurrencyCode();
+      var perTwd = getRatePerTwd(code);
+      if (fxState.localVal !== '' && !isNaN(parseFloat(fxState.localVal))) {
+        var twd = parseFloat(fxState.localVal) / perTwd;
+        fxState.twdVal = formatFxNum(twd);
+        setAllFxRoleValue('twd', fxState.twdVal, true);
+      } else if (fxState.twdVal !== '' && !isNaN(parseFloat(fxState.twdVal))) {
+        var loc = parseFloat(fxState.twdVal) * perTwd;
+        fxState.localVal = formatFxNum(loc);
+        setAllFxRoleValue('local', fxState.localVal, true);
+      }
+    }
+
+    function onFxLocalInput(val) {
+      fxState.localVal = val;
+      setAllFxRoleValue('local', val, true);
+      var num = parseFloat(val);
+      if (val === '' || isNaN(num)) {
+        fxState.twdVal = '';
+        setAllFxRoleValue('twd', '', false);
+        return;
+      }
+      var perTwd = getRatePerTwd(getConverterCurrencyCode());
+      var twd = num / perTwd;
+      fxState.twdVal = formatFxNum(twd);
+      setAllFxRoleValue('twd', fxState.twdVal, false);
+    }
+
+    function onFxTwdInput(val) {
+      fxState.twdVal = val;
+      setAllFxRoleValue('twd', val, true);
+      var num = parseFloat(val);
+      if (val === '' || isNaN(num)) {
+        fxState.localVal = '';
+        setAllFxRoleValue('local', '', false);
+        return;
+      }
+      var perTwd = getRatePerTwd(getConverterCurrencyCode());
+      var loc = num * perTwd;
+      fxState.localVal = formatFxNum(loc);
+      setAllFxRoleValue('local', fxState.localVal, false);
+    }
+
+    function setFxQuickLocal(amount) {
+      var s = String(amount);
+      setAllFxRoleValue('local', s, false);
+      onFxLocalInput(s);
+    }
+
+    function clearFxInputs() {
+      fxState.localVal = '';
+      fxState.twdVal = '';
+      setAllFxRoleValue('local', '', false);
+      setAllFxRoleValue('twd', '', false);
+    }
+
+    function onFxCurrencySelect(code) {
+      fxState.overrideCurr = code;
+      if (fxState.localVal) {
+        var perTwd = getRatePerTwd(code);
+        var num = parseFloat(fxState.localVal);
+        if (!isNaN(num)) fxState.twdVal = formatFxNum(num / perTwd);
+      }
+      if (uiState.mode === 'pc') renderPcSidebar();
+      else renderMobilePage();
+    }
+
+    function toggleFxCollapsed() {
+      fxState.collapsed = !fxState.collapsed;
+      if (uiState.mode === 'pc') renderPcSidebar();
+      else renderMobilePage();
+    }
+
+    function renderCurrencyConverterHtml() {
+      fetchLiveExchangeRates(false);
+      var code = getConverterCurrencyCode();
+      var info = CURRENCY_CATALOG[code] || CURRENCY_CATALOG.USD;
+      var perTwd = getRatePerTwd(code);
+      var step = info.unitStep || 1;
+      var twdForStep = step / perTwd;
+      var rateHeadline = step.toLocaleString() + ' ' + code + ' ≈ ' + formatFxNum(twdForStep) + ' TWD';
+      var metaLine = (fxState.source === 'live' && fxState.updatedAt)
+        ? ('即時匯率 · 1 TWD ≈ ' + formatFxNum(perTwd) + ' ' + code + '（' + formatShortTime(fxState.updatedAt) + '）')
+        : ('參考匯率 · 1 TWD ≈ ' + formatFxNum(perTwd) + ' ' + code);
+
+      var currOpts = Object.keys(CURRENCY_CATALOG).filter(function(k) { return k !== 'TWD'; }).map(function(k) {
+        var ci = CURRENCY_CATALOG[k];
+        return '<option value="' + k + '"' + (k === code ? ' selected' : '') + '>' + ci.flag + ' ' + ci.code + ' ' + ci.name + '</option>';
+      }).join('');
+
+      var quickChips = (info.quickAmounts || [10, 50, 100, 500]).map(function(amt) {
+        return '<button type="button" onclick="setFxQuickLocal(' + amt + ')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-brand border border-slate-200 text-[11px] font-bold text-slate-700 whitespace-nowrap">' + info.symbol + amt.toLocaleString() + '</button>';
+      }).join('');
+
+      return '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm mb-2.5 overflow-hidden">' +
+        '<div class="px-3 py-2 bg-gradient-to-r from-teal-50/90 to-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-1.5 min-w-0 cursor-pointer" onclick="toggleFxCollapsed()">' +
+            '<span class="text-sm shrink-0">💱</span>' +
+            '<span data-fx-role="headline" class="text-xs font-extrabold text-teal-900 truncate">' + escapeHtml(rateHeadline) + '</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-1 shrink-0">' +
+            '<select aria-label="選擇當地幣別" onchange="onFxCurrencySelect(this.value)" class="bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-[11px] font-bold text-slate-700 max-w-[116px] outline-none">' + currOpts + '</select>' +
+            '<button type="button" onclick="fetchLiveExchangeRates(true)" title="更新即時匯率" class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-teal-50 text-xs flex items-center justify-center">🔄</button>' +
+            '<button type="button" onclick="toggleFxCollapsed()" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-500 flex items-center justify-center">' + (fxState.collapsed ? '▾' : '▴') + '</button>' +
+          '</div>' +
+        '</div>' +
+        (fxState.collapsed ? '' : (
+          '<div class="p-2.5 space-y-2">' +
+            '<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">' +
+              '<div class="bg-slate-50 border border-slate-200 focus-within:border-brand focus-within:bg-white rounded-xl px-2.5 py-1.5">' +
+                '<div class="block text-[10px] font-bold text-slate-500 truncate">' + info.flag + ' ' + escapeHtml(info.code + ' ' + info.name) + '</div>' +
+                '<div class="flex items-center gap-1 mt-0.5">' +
+                  '<span class="text-xs font-extrabold text-teal-700 shrink-0">' + escapeHtml(info.symbol) + '</span>' +
+                  '<input data-fx-role="local" aria-label="當地幣值金額" type="number" inputmode="decimal" step="any" min="0" value="' + escapeHtml(fxState.localVal) + '" oninput="onFxLocalInput(this.value)" placeholder="輸入當地金額" class="w-full min-w-0 bg-transparent text-sm font-extrabold text-slate-900 outline-none">' +
+                '</div>' +
+              '</div>' +
+              '<div class="text-slate-400 font-extrabold text-sm px-0.5 select-none">⇄</div>' +
+              '<div class="bg-amber-50/60 border border-amber-200/90 focus-within:border-amber-500 focus-within:bg-white rounded-xl px-2.5 py-1.5">' +
+                '<div class="block text-[10px] font-bold text-amber-800 truncate">🇹🇼 TWD 新台幣</div>' +
+                '<div class="flex items-center gap-1 mt-0.5">' +
+                  '<span class="text-xs font-extrabold text-amber-700 shrink-0">NT$</span>' +
+                  '<input data-fx-role="twd" aria-label="新台幣金額" type="number" inputmode="decimal" step="any" min="0" value="' + escapeHtml(fxState.twdVal) + '" oninput="onFxTwdInput(this.value)" placeholder="輸入台幣" class="w-full min-w-0 bg-transparent text-sm font-extrabold text-slate-900 outline-none">' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center justify-between gap-1.5">' +
+              '<div class="flex items-center gap-1 overflow-x-auto no-scrollbar">' + quickChips + '</div>' +
+              '<button type="button" onclick="clearFxInputs()" class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-500 shrink-0">清除</button>' +
+            '</div>' +
+            '<div data-fx-role="meta" class="text-[10px] text-slate-400 flex items-center justify-between">' + escapeHtml(metaLine) + '</div>' +
+          '</div>'
+        )) +
+      '</div>';
+    }
+
+    // =========================================================================
+    // LIVE POI DISCOVERY ENGINE FOR CUSTOM DESTINATIONS (NOMINATIM OSM TAGS)
+    // =========================================================================
+    var LIVE_POI_CACHE_KEY = 'global_trip_live_pois_v2';
+    var livePoiCache = {};
+    var livePoiInflight = {};
+
+    (function loadLivePoiCache() {
+      try {
+        var raw = JSON.parse(safeGet(LIVE_POI_CACHE_KEY, '{}'));
+        if (raw && typeof raw === 'object') livePoiCache = raw;
+      } catch (e) {}
+    })();
+
+    function saveLivePoiCache() {
+      try {
+        var keys = Object.keys(livePoiCache);
+        if (keys.length > 40) {
+          keys.sort(function(a, b) { return (livePoiCache[a].ts || 0) - (livePoiCache[b].ts || 0); });
+          keys.slice(0, keys.length - 40).forEach(function(k) { delete livePoiCache[k]; });
+        }
+        safeSet(LIVE_POI_CACHE_KEY, JSON.stringify(livePoiCache));
+      } catch (e) {}
+    }
+
+    function getActivePoiCacheKey(cat) {
+      var target = getDestinationBoundsOrCenter();
+      var lat = Number(target.center[0]).toFixed(2);
+      var lng = Number(target.center[1]).toFixed(2);
+      return getActiveCountry().code + '|' + lat + ',' + lng + '|' + cat;
+    }
+
+    function getLiveCachedPois(cat) {
+      var entry = livePoiCache[getActivePoiCacheKey(cat)];
+      return (entry && Array.isArray(entry.items)) ? entry.items : [];
+    }
+
+    function isLivePoiLoading(cat) {
+      return !!livePoiInflight[getActivePoiCacheKey(cat)];
+    }
+
+    function shouldUseLivePois(cat) {
+      var c = getActiveCountry();
+      if (c.code === 'CUSTOM') return true;
+      var builtIn = cat === 'food'
+        ? (c.food || []).filter(function(f) { return !f.region || getActiveRegionIds().indexOf(f.region) >= 0; })
+        : (c.places || []).filter(function(p) { return p.cat === cat && (!p.region || getActiveRegionIds().indexOf(p.region) >= 0); });
+      return builtIn.length === 0;
+    }
+
+    function getNominatimTagQueries(cat) {
+      if (cat === 'mall') return [
+        { q: '[shop=mall]', badge: '商場百貨' },
+        { q: '[shop=department_store]', badge: '百貨公司' }
+      ];
+      if (cat === 'market') return [
+        { q: '[amenity=marketplace]', badge: '市場 / 夜市' },
+        { q: 'market', badge: '在地市集' }
+      ];
+      if (cat === 'attraction') return [
+        { q: '[tourism=attraction]', badge: '熱門景點' },
+        { q: '[tourism=museum]', badge: '博物館' }
+      ];
+      if (cat === 'snack') return [
+        { q: '[amenity=cafe]', badge: '人氣咖啡 / 甜點' },
+        { q: '[shop=bakery]', badge: '烘焙 / 小吃' }
+      ];
+      return [
+        { q: '[amenity=restaurant]', badge: '人氣餐廳' }
+      ];
+    }
+
+    function mapNominatimRowsToItems(rows, cat, badgeLabel, areaName, centerLat, centerLng) {
+      if (!Array.isArray(rows)) return [];
+      var meta = RECOMMEND_CATEGORIES[cat] || RECOMMEND_CATEGORIES.attraction;
+      return rows.map(function(row, idx) {
+        var nm = (row.name || (row.display_name || '').split(',')[0] || '').trim();
+        var rLat = parseFloat(row.lat), rLng = parseFloat(row.lon);
+        if (!nm || nm.length < 2 || isNaN(rLat) || isNaN(rLng)) return null;
+        // Skip generic house numbers or street-only entries
+        if (/^(lot\s*\d|jalan\s+|no\.\s*\d|\d+[-\s]?\d*$)/i.test(nm)) return null;
+        var distKm = haversineKm(centerLat, centerLng, rLat, rLng);
+        var parts = (row.display_name || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+        var subAddr = parts.slice(1, 4).join(' · ');
+        var transitStr = (parts[1] ? (parts[1] + ' · ') : '') + '距中心約 ' + distKm.toFixed(1) + ' km';
+        var importance = Number(row.importance || 0) * 100 - distKm * 1.2;
+
+        if (cat === 'food') {
+          return {
+            _score: importance,
+            id: 'nom-f-' + (row.place_id || idx) + '-' + idx,
+            name: nm,
+            badge: badgeLabel || '當地推薦',
+            type: '當地推薦',
+            lat: Number(rLat.toFixed(5)),
+            lng: Number(rLng.toFixed(5)),
+            dish: subAddr || (areaName + '人氣餐廳（點「照片評論」查看必點菜色）'),
+            price: '$$',
+            transit: transitStr,
+            area: areaName,
+            isLive: true
+          };
+        }
+        return {
+          _score: importance,
+          id: 'nom-p-' + cat + '-' + (row.place_id || idx) + '-' + idx,
+          cat: cat,
+          name: nm,
+          badge: badgeLabel || meta.short,
+          area: areaName,
+          lat: Number(rLat.toFixed(5)),
+          lng: Number(rLng.toFixed(5)),
+          highlight: subAddr ? (subAddr + '（點「照片評論」看最新評價與營業資訊）') : (areaName + '周邊推薦' + meta.label),
+          hours: '',
+          transit: transitStr,
+          isLive: true
+        };
+      }).filter(Boolean);
+    }
+
+    function querySingleNominatimTag(qStr, lat, lng, spanDeg) {
+      var d = spanDeg || 0.14;
+      var vb = (lng - d).toFixed(4) + ',' + (lat + d).toFixed(4) + ',' + (lng + d).toFixed(4) + ',' + (lat - d).toFixed(4);
+      var url = 'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(qStr) + '&viewbox=' + vb + '&bounded=1&limit=20&accept-language=zh-TW,en';
+      return fetch(url).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; });
+    }
+
+    function fetchLivePoisForCategory(cat, opts) {
+      opts = opts || {};
+      if (!cat || cat === 'custom' || cat === 'transit') return;
+      var key = getActivePoiCacheKey(cat);
+      if (!opts.force && livePoiCache[key] && livePoiCache[key].items && livePoiCache[key].items.length > 0) return;
+      if (livePoiInflight[key]) return;
+      if (!navigator.onLine) {
+        if (!opts.silent) showToast('目前離線中，無法即時搜尋周邊推薦景點');
+        return;
+      }
+
+      livePoiInflight[key] = true;
+      var target = getDestinationBoundsOrCenter();
+      var lat = target.center[0], lng = target.center[1];
+      var ac = getActiveCountry();
+      var regs = getActiveRegions();
+      var areaName = (regs[0] && regs[0].name) ? regs[0].name : ac.name;
+      var catMeta = getSoloCategoryMeta(cat);
+
+      updateMapCategoryBars();
+      if (!opts.silent && catMeta) {
+        showToast('🔍 正在探索「' + areaName + '」周邊' + catMeta.label + '…');
+      }
+
+      var tagQueries = getNominatimTagQueries(cat);
+      var combined = [];
+      var chain = Promise.resolve();
+      tagQueries.forEach(function(tq, qIdx) {
+        chain = chain.then(function() {
+          if (combined.length >= 16) return;
+          return querySingleNominatimTag(tq.q, lat, lng, 0.14).then(function(rows) {
+            if ((!rows || rows.length < 3) && qIdx === 0) {
+              // Expand search radius slightly (~30km) for smaller cities / islands
+              return querySingleNominatimTag(tq.q, lat, lng, 0.30).then(function(wideRows) {
+                return (wideRows && wideRows.length > (rows ? rows.length : 0)) ? wideRows : rows;
+              });
+            }
+            return rows;
+          }).then(function(rows) {
+            var mapped = mapNominatimRowsToItems(rows, cat, tq.badge, areaName, lat, lng);
+            combined = combined.concat(mapped);
+          });
+        });
+      });
+
+      chain.then(function() {
+        var seen = {};
+        var deduped = [];
+        combined.forEach(function(it) {
+          var norm = it.name.toLowerCase().replace(/\s+/g, '');
+          if (seen[norm]) return;
+          seen[norm] = true;
+          deduped.push(it);
+        });
+        deduped.sort(function(a, b) { return (b._score || 0) - (a._score || 0); });
+        deduped = deduped.slice(0, 22).map(function(x) { delete x._score; return x; });
+
+        delete livePoiInflight[key];
+        livePoiCache[key] = { ts: Date.now(), items: deduped };
+        saveLivePoiCache();
+        renderMapMarkers();
+        if (uiState.mode === 'pc') renderPcSidebar();
+        else if (uiState.mobileTab === 'explore') renderMobilePage();
+
+        if (deduped.length > 0) {
+          if (!opts.silent && catMeta) {
+            showToast(catMeta.icon + ' 已找到 ' + deduped.length + ' 處「' + areaName + '」' + catMeta.label + '！');
+          }
+          if (uiState.mapSoloCategory === cat && map && typeof L !== 'undefined' && !opts.skipFit) {
+            var pts = deduped.map(function(x) { return [x.lat, x.lng]; });
+            map.fitBounds(L.latLngBounds(pts), { padding: [70, 70], maxZoom: 14 });
+          }
+        } else if (!opts.silent && catMeta) {
+          showToast('暫未找到「' + areaName + '」附近' + catMeta.label + '，可用搜尋列或點圖加點');
+        }
+      }).catch(function() {
+        delete livePoiInflight[key];
+        updateMapCategoryBars();
+        if (!opts.silent) showToast('探索服務暫時忙碌，請稍後再試');
+      });
+    }
+
+    // =========================================================================
     // 1B. DYNAMIC COUNTRY, REGION, DATE RANGE & MULTI-TRIP ENGINE
     // =========================================================================
     var SAVED_TRIPS_KEY = 'global_trip_saved_list_v1';
@@ -1593,6 +2163,26 @@
       var diffDays = Math.round((parseYMD(eDt) - parseYMD(sDt)) / 86400000) + 1;
       if (diffDays > 30) eDt = addDaysYMD(sDt, 29);
 
+      var cCountry = String(raw.customCountryName || '');
+      var cRegion = String(raw.customRegionName || '');
+      var cIso = String(raw.customIsoCode || '');
+      var det = (cc === 'CUSTOM') ? detectWorldCountryMeta(cIso, cCountry + ' ' + cRegion) : null;
+      var cCurrCode = String(raw.customCurrencyCode || '').toUpperCase();
+      if (!CURRENCY_CATALOG[cCurrCode]) cCurrCode = '';
+      if (det && det.curr && (!cCurrCode || (cCurrCode === 'USD' && det.curr !== 'USD'))) {
+        cCurrCode = det.curr;
+      }
+      var cCurrStr = String(raw.customCurrency || '');
+      if (cCurrCode) {
+        cCurrStr = formatCurrencyLabel(cCurrCode);
+      } else if (!cCurrStr || cCurrStr === '當地貨幣') {
+        cCurrStr = 'USD 美元';
+        cCurrCode = 'USD';
+      }
+      var cFlag = String(raw.customFlag || '🌍');
+      if (det && det.flag && (!cFlag || cFlag === '🌍')) cFlag = det.flag;
+      var cTz = (typeof raw.customTz === 'number' && !isNaN(raw.customTz)) ? raw.customTz : (det ? det.tz : 8);
+
       return {
         tripName: (raw.tripName && String(raw.tripName).trim()) ? String(raw.tripName).trim() : def.tripName,
         countryCode: cc,
@@ -1600,14 +2190,16 @@
         startDate: sDt,
         endDate: eDt,
         dayTitles: (raw.dayTitles && typeof raw.dayTitles === 'object') ? JSON.parse(JSON.stringify(raw.dayTitles)) : {},
-        customCountryName: String(raw.customCountryName || ''),
-        customRegionName: String(raw.customRegionName || ''),
+        customCountryName: cCountry,
+        customRegionName: cRegion,
+        customIsoCode: cIso,
         customLat: (typeof raw.customLat === 'number' && !isNaN(raw.customLat)) ? raw.customLat : null,
         customLng: (typeof raw.customLng === 'number' && !isNaN(raw.customLng)) ? raw.customLng : null,
         customZoom: Number(raw.customZoom || 11),
-        customFlag: String(raw.customFlag || '🌍'),
-        customCurrency: String(raw.customCurrency || '當地貨幣'),
-        customTz: Number(typeof raw.customTz === 'number' ? raw.customTz : 8)
+        customFlag: cFlag,
+        customCurrencyCode: cCurrCode || 'USD',
+        customCurrency: cCurrStr,
+        customTz: Number(cTz)
       };
     }
 
@@ -1673,7 +2265,7 @@
         var clng = (typeof cfg.customLng === 'number' && !isNaN(cfg.customLng)) ? cfg.customLng : 121.565;
         return {
           code: 'CUSTOM', name: cname, enName: cname, flag: cfg.customFlag || '🌍',
-          currency: cfg.customCurrency || '當地貨幣', tz: cfg.customTz || 8,
+          currency: cfg.customCurrency || formatCurrencyLabel(cfg.customCurrencyCode || 'USD'), tz: cfg.customTz || 8,
           center: [clat, clng], zoom: cfg.customZoom || 11,
           transitLabel: '大眾運輸', carLabel: '計程車 / 自駕', hasScooter: false, hasTukTuk: false,
           defaultRegions: ['custom_main'],
@@ -1705,25 +2297,33 @@
 
     function getActiveFoodList() {
       var c = getActiveCountry();
-      if (!c.food || !c.food.length) return [];
       var rids = getActiveRegionIds();
-      var filtered = c.food.filter(function(f) { return !f.region || rids.indexOf(f.region) >= 0; });
-      return filtered.length ? filtered : c.food;
+      var builtIn = (c.food && c.food.length)
+        ? c.food.filter(function(f) { return !f.region || rids.indexOf(f.region) >= 0; })
+        : [];
+      if (builtIn.length) return builtIn;
+      var live = getLiveCachedPois('food');
+      if (live.length) return live;
+      return (c.food && c.food.length) ? c.food : [];
     }
 
     function getActivePlaceList(cat) {
       var c = getActiveCountry();
-      if (!c.places || !c.places.length) return [];
       var rids = getActiveRegionIds();
-      var filtered = c.places.filter(function(p) {
-        var catOk = !cat || p.cat === cat;
-        var regOk = !p.region || rids.indexOf(p.region) >= 0;
-        return catOk && regOk;
-      });
-      if (!filtered.length) {
-        filtered = c.places.filter(function(p) { return !cat || p.cat === cat; });
+      if (!cat) {
+        var allBuiltIn = (c.places || []).slice();
+        ['mall', 'market', 'attraction', 'snack'].forEach(function(k) {
+          allBuiltIn = allBuiltIn.concat(getLiveCachedPois(k));
+        });
+        return allBuiltIn;
       }
-      return filtered;
+      var filtered = (c.places || []).filter(function(p) {
+        return p.cat === cat && (!p.region || rids.indexOf(p.region) >= 0);
+      });
+      if (filtered.length) return filtered;
+      var live = getLiveCachedPois(cat);
+      if (live.length) return live;
+      return (c.places || []).filter(function(p) { return p.cat === cat; });
     }
 
     function getActiveTransitGuide() {
@@ -2026,23 +2626,37 @@
       var qCountry = (document.getElementById('draft-custom-country') ? document.getElementById('draft-custom-country').value : tripDraft.customCountryName || '').trim();
       var qRegion = (document.getElementById('draft-custom-region') ? document.getElementById('draft-custom-region').value : tripDraft.customRegionName || '').trim();
       var q = (qCountry + ' ' + qRegion).trim();
-      if (!q) { showToast('請先輸入國家或城市名稱（例如：西班牙 巴塞隆納）'); return; }
+      if (!q) { showToast('請先輸入國家或城市名稱（例如：馬來西亞 吉隆坡）'); return; }
       tripDraft.customCountryName = qCountry || q;
       tripDraft.customRegionName = qRegion || q;
-      if (!tripDraft.tripName || tripDraft.tripName.indexOf('日遊') < 0) {
-        tripDraft.tripName = (qCountry || '') + (qRegion ? ('・' + qRegion) : '') + ' ' + computeDraftDays() + ' 日遊';
+      tripDraft.tripName = (qCountry || '') + (qRegion ? ('・' + qRegion) : '') + ' ' + computeDraftDays() + ' 日遊';
+      var quickMeta = detectWorldCountryMeta('', q);
+      if (quickMeta) {
+        tripDraft.customFlag = quickMeta.flag;
+        tripDraft.customCurrencyCode = quickMeta.curr;
+        tripDraft.customCurrency = formatCurrencyLabel(quickMeta.curr);
+        tripDraft.customTz = quickMeta.tz;
       }
-      if (!navigator.onLine) { showToast('目前離線中，無法自動定位，請手動輸入經緯度'); return; }
+      if (!navigator.onLine) { showToast('目前離線中，無法自動定位，請稍後再試'); return; }
       showToast('🔍 正在定位「' + q + '」…');
-      fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&limit=1&accept-language=zh-TW,en')
+      fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=' + encodeURIComponent(q) + '&limit=1&accept-language=zh-TW,en')
         .then(function(r) { return r.json(); })
         .then(function(rows) {
           if (rows && rows[0]) {
             tripDraft.customLat = Number(parseFloat(rows[0].lat).toFixed(5));
             tripDraft.customLng = Number(parseFloat(rows[0].lon).toFixed(5));
-            tripDraft.customZoom = qRegion ? 11 : 6;
+            tripDraft.customZoom = qRegion ? 12 : 6;
+            var iso = (rows[0].address && rows[0].address.country_code) ? String(rows[0].address.country_code).toUpperCase() : '';
+            if (iso) tripDraft.customIsoCode = iso;
+            var det = detectWorldCountryMeta(iso, q);
+            if (det) {
+              tripDraft.customFlag = det.flag;
+              tripDraft.customCurrencyCode = det.curr;
+              tripDraft.customCurrency = formatCurrencyLabel(det.curr);
+              tripDraft.customTz = det.tz;
+            }
             if (map) map.flyTo([tripDraft.customLat, tripDraft.customLng], tripDraft.customZoom, { duration: 0.8 });
-            showToast('✅ 已定位「' + q + '」！地圖已飛移至該地');
+            showToast('✅ 已定位「' + q + '」（' + (tripDraft.customFlag || '🌍') + ' ' + (tripDraft.customCurrency || '') + '）！');
             renderTripSetupModal();
           } else {
             showToast('找不到「' + q + '」，請嘗試英文名稱或大城市名');
@@ -2083,17 +2697,27 @@
             '</div>' +
           '</div>';
       } else {
+        var curCustomCode = tripDraft.customCurrencyCode || 'USD';
+        var customCurrOpts = Object.keys(CURRENCY_CATALOG).map(function(k) {
+          var ci = CURRENCY_CATALOG[k];
+          return '<option value="' + k + '"' + (k === curCustomCode ? ' selected' : '') + '>' + ci.flag + ' ' + ci.code + ' ' + ci.name + '</option>';
+        }).join('');
         regionSection =
           '<div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 space-y-2">' +
-            '<div class="text-xs font-extrabold text-indigo-900">2️⃣ 輸入全球任意國家與城市／區域</div>' +
+            '<div class="flex items-center justify-between"><span class="text-xs font-extrabold text-indigo-900">2️⃣ 輸入全球任意國家與城市／區域</span><span class="text-[11px] font-bold text-indigo-700">' + escapeHtml((tripDraft.customFlag || '🌍') + ' ' + (tripDraft.customCurrency || '自動偵測幣別')) + '</span></div>' +
             '<div class="grid grid-cols-2 gap-2">' +
-              '<input id="draft-custom-country" type="text" value="' + escapeHtml(tripDraft.customCountryName || '') + '" oninput="tripDraft.customCountryName=this.value" placeholder="國家（如：西班牙、冰島）" class="bg-white border border-indigo-200 rounded-xl px-2.5 py-2 text-xs font-bold outline-none">' +
-              '<input id="draft-custom-region" type="text" value="' + escapeHtml(tripDraft.customRegionName || '') + '" oninput="tripDraft.customRegionName=this.value" placeholder="城市／區域（如：巴塞隆納）" class="bg-white border border-indigo-200 rounded-xl px-2.5 py-2 text-xs font-bold outline-none">' +
+              '<input id="draft-custom-country" type="text" value="' + escapeHtml(tripDraft.customCountryName || '') + '" oninput="tripDraft.customCountryName=this.value" placeholder="國家（如：馬來西亞、西班牙）" class="bg-white border border-indigo-200 rounded-xl px-2.5 py-2 text-xs font-bold outline-none">' +
+              '<input id="draft-custom-region" type="text" value="' + escapeHtml(tripDraft.customRegionName || '') + '" oninput="tripDraft.customRegionName=this.value" placeholder="城市／區域（如：吉隆坡）" class="bg-white border border-indigo-200 rounded-xl px-2.5 py-2 text-xs font-bold outline-none">' +
             '</div>' +
             '<div class="flex items-center gap-2">' +
-              '<button type="button" onclick="geocodeCustomDestination()" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-sm">🔍 自動定位地圖座標</button>' +
+              '<button type="button" onclick="geocodeCustomDestination()" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-sm">🔍 自動定位地圖與幣別</button>' +
               (typeof tripDraft.customLat === 'number' ? '<span class="text-[11px] font-mono text-indigo-800 bg-white px-2 py-1.5 rounded-lg border border-indigo-200">' + tripDraft.customLat.toFixed(2) + ',' + tripDraft.customLng.toFixed(2) + '</span>' : '') +
             '</div>' +
+            '<div class="flex items-center gap-2">' +
+              '<label class="text-[11px] font-bold text-indigo-900 shrink-0">當地幣別</label>' +
+              '<select onchange="tripDraft.customCurrencyCode=this.value;tripDraft.customCurrency=formatCurrencyLabel(this.value);" class="flex-1 bg-white border border-indigo-200 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-800">' + customCurrOpts + '</select>' +
+            '</div>' +
+            '<div class="text-[10px] text-indigo-700">✨ 定位完成後，地圖上的「商場百貨／市場夜市／著名景點／小吃／美食」分頁會自動即時探索該地周邊推薦地點！</div>' +
           '</div>';
       }
 
@@ -2162,7 +2786,7 @@
     function applyTripSetup(mode) {
       if (!tripDraft) return;
       if (tripDraft.countryCode === 'CUSTOM' && typeof tripDraft.customLat !== 'number') {
-        showToast('請先點「🔍 自動定位地圖座標」設定自訂國家的地圖位置');
+        showToast('請先點「🔍 自動定位地圖與幣別」設定自訂國家的地圖位置');
         return;
       }
       var nextCfg = normalizeTripConfig(tripDraft);
@@ -2195,6 +2819,9 @@
         if (moved > 0) showToast('已將超出天數的 ' + moved + ' 個景點調整至 Day ' + newTotalDays);
       }
 
+      fxState.overrideCurr = null;
+      fxState.localVal = '';
+      fxState.twdVal = '';
       uiState.dayFilter = 'all';
       uiState.mapSoloCategory = null;
       uiState.placeAreaFilter = '全部';
@@ -2205,6 +2832,9 @@
       saveState(50);
       renderAll();
       setTimeout(function() { flyToActiveDestination(true); }, 100);
+      if (nextCfg.countryCode === 'CUSTOM') {
+        setTimeout(function() { fetchLivePoisForCategory('attraction', { silent: true, skipFit: true }); }, 400);
+      }
       var c = getActiveCountry();
       showToast(c.flag + ' 已切換至「' + nextCfg.tripName + '」(' + formatTripDateRange() + ')！');
     }
@@ -3621,7 +4251,7 @@
           var pinnedCnt = solo === 'custom'
             ? allItems.filter(function(x) { return typeof x.lat === 'number' && typeof x.lng === 'number' && !isNaN(x.lat) && !isNaN(x.lng); }).length
             : allItems.length;
-          txt.textContent = (meta ? (meta.icon + ' 單獨顯示：' + meta.label) : '推薦分類') + '（' + pinnedCnt + ' 處）';
+          txt.textContent = (solo !== 'custom' && isLivePoiLoading(solo)) ? ('🔍 正在探索周邊「' + (meta ? meta.label : '推薦地點') + '」…') : ((meta ? (meta.icon + ' 單獨顯示：' + meta.label) : '推薦分類') + '（' + pinnedCnt + ' 處）');
           pill.classList.remove('hidden');
         } else {
           pill.classList.add('hidden');
@@ -3655,7 +4285,9 @@
       renderMapMarkers();
       var meta = getSoloCategoryMeta(cat);
       var items = getSoloCategoryItems(cat).filter(function(x) { return typeof x.lat === 'number' && typeof x.lng === 'number' && !isNaN(x.lat) && !isNaN(x.lng); });
-      if (!opts.silent && meta) {
+      if (cat !== 'custom' && items.length === 0 && shouldUseLivePois(cat)) {
+        fetchLivePoisForCategory(cat, { skipFit: opts.skipFit, silent: opts.silent });
+      } else if (!opts.silent && meta) {
         if (cat === 'custom' && items.length === 0) {
           showToast('📌 目前尚無已定位的自訂景點，請到「探索 → 自訂景點」新增或分享位置');
         } else {
@@ -3785,13 +4417,13 @@
     function setPackFilter(f) { uiState.packFilter = f; if (uiState.mode === 'pc') renderPcSidebar(); else renderMobilePage(); }
 
     function getSyncBadgeHtml() {
-      if (!uiState.isOnline) return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 離線</button>';
-      if (uiState.syncStatus === 'synced') return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 text-[11px] font-bold">● 雲端同步</button>';
-      if (uiState.syncStatus === 'connecting') return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 text-[11px] font-bold">● 連線中…</button>';
-      if (uiState.syncStatus === 'conflict') return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-200 text-[11px] font-bold">● 版本衝突</button>';
-      if (uiState.syncStatus === 'error') return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-200 text-[11px] font-bold">● 連線異常</button>';
-      if (uiState.pendingSync) return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 待補傳</button>';
-      return '<button onclick="openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-600/60 text-slate-200 text-[11px] font-medium">● 本機儲存</button>';
+      if (!uiState.isOnline) return '<button onclick="event.stopPropagation();openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 離線</button>';
+      if (uiState.syncStatus === 'synced') return '<button onclick="event.stopPropagation();openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 text-[11px] font-bold">● 雲端同步</button>';
+      if (uiState.syncStatus === 'connecting') return '<button onclick="event.stopPropagation();openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 text-[11px] font-bold">● 連線中…</button>';
+      if (uiState.syncStatus === 'conflict') return '<button onclick="event.stopPropagation();openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-200 text-[11px] font-bold">● 版本衝突</button>';
+      if (uiState.syncStatus === 'error') return '<button onclick="event.stopPropagation();openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-200 text-[11px] font-bold">● 連線異常</button>';
+      if (uiState.pendingSync) return '<button onclick="event.stopPropagation();openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-bold">● 待補傳</button>';
+      return '<button onclick="event.stopPropagation();openSyncModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-600/60 text-slate-200 text-[11px] font-medium">● 本機儲存</button>';
     }
 
     function updateTodoBadges() {
@@ -3810,13 +4442,13 @@
       document.title = ac.flag + ' ' + cfg.tripName + '（' + rangeStr + '）';
       if (uiState.mode === 'mobile') {
         h.innerHTML = '<div class="px-3 py-2 flex items-center justify-between gap-2">' +
-          '<button onclick="openTripSetupModal()" class="min-w-0 text-left flex-1 active:opacity-80">' +
+          '<div onclick="openTripSetupModal()" class="min-w-0 flex-1 cursor-pointer active:opacity-80">' +
             '<div class="font-extrabold text-sm truncate flex items-center gap-1">' +
-              '<span>' + escapeHtml(ac.flag + ' ' + cfg.tripName) + '</span>' +
+              '<span class="truncate">' + escapeHtml(ac.flag + ' ' + cfg.tripName) + '</span>' +
               '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-teal-200 shrink-0">切換 ▾</span>' +
             '</div>' +
-            '<div class="flex items-center gap-2 mt-0.5"><span class="text-[11px] text-slate-300">📅 ' + escapeHtml(rangeStr) + '</span>' + getSyncBadgeHtml() + '</div>' +
-          '</button>' +
+            '<div class="flex items-center gap-2 mt-0.5 flex-wrap"><span class="text-[11px] text-slate-300">📅 ' + escapeHtml(rangeStr) + '</span>' + getSyncBadgeHtml() + '</div>' +
+          '</div>' +
           '<button onclick="toggleAppMode()" class="shrink-0 bg-teal-500 text-white font-bold text-xs px-3 py-2 rounded-xl shadow">🖥️ PC</button></div>';
       } else {
         h.innerHTML = '<div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2">' +
@@ -4055,6 +4687,9 @@
       var meta = RECOMMEND_CATEGORIES[cat];
       if (!meta) return '';
       var allItems = getSoloCategoryItems(cat);
+      if (allItems.length === 0 && shouldUseLivePois(cat) && !isLivePoiLoading(cat) && !livePoiCache[getActivePoiCacheKey(cat)]) {
+        setTimeout(function() { fetchLivePoisForCategory(cat, { skipFit: true }); }, 10);
+      }
       var areaSet = { '全部': true };
       allItems.forEach(function(p) { if (p.area) areaSet[p.area] = true; });
       var areas = Object.keys(areaSet);
@@ -4072,8 +4707,10 @@
         '</div></div>';
 
       var list = uiState.placeAreaFilter === '全部' ? allItems : allItems.filter(function(p) { return p.area === uiState.placeAreaFilter; });
-      var emptyCard = '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-2"><div class="text-2xl">' + meta.icon + '</div><div class="font-bold text-slate-700">目前國家／區域尚未內建此分類推薦</div><div>歡迎使用上方搜尋列、點圖加點，或至「📌 自訂景點」收藏想去的私房地點！</div></div>';
-      return bar + '<div class="space-y-2.5 mt-2">' + (list.length ? list.map(function(p) {
+      var liveLoading = isLivePoiLoading(cat);
+      var refreshBar = shouldUseLivePois(cat) ? '<div class="flex justify-end mb-1.5"><button type="button" onclick="fetchLivePoisForCategory(\'' + cat + '\',{force:true})" class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold">' + (liveLoading ? '🔍 探索搜尋中…' : '🔄 即時探索周邊推薦') + '</button></div>' : '';
+      var emptyCard = liveLoading ? '<div class="bg-white rounded-2xl border border-indigo-200 p-6 text-center text-xs text-indigo-700 space-y-2"><div class="text-2xl animate-pulse">🔍</div><div class="font-extrabold">正在即時探索「' + escapeHtml(getActiveCountry().name) + '」周邊' + escapeHtml(meta.label) + '…</div><div class="text-[11px] text-slate-500">完成後會自動顯示在地圖與清單中</div></div>' : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-2"><div class="text-2xl">' + meta.icon + '</div><div class="font-bold text-slate-700">目前尚未載入此分類推薦</div><div><button type="button" onclick="fetchLivePoisForCategory(\'' + cat + '\',{force:true})" class="mt-1 px-3 py-1.5 rounded-xl bg-brand text-white font-bold text-xs">🔍 立即探索此區推薦地點</button></div></div>';
+      return bar + refreshBar + '<div class="space-y-2.5 mt-2">' + (list.length ? list.map(function(p) {
         return '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">' +
           '<div class="flex items-center justify-between gap-2">' +
             '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + meta.badgeCls + '">' + meta.icon + ' ' + escapeHtml(p.badge) + '</span>' +
@@ -4102,7 +4739,8 @@
         '</div>' +
         '<span class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-[11px] font-extrabold shrink-0">🌍 國家/日期</span>' +
       '</div>';
-      var pills = tripBar + '<div class="sticky top-0 bg-slate-50/95 backdrop-blur py-1 z-10 space-y-2">' +
+      var fxCard = renderCurrencyConverterHtml();
+      var pills = tripBar + fxCard + '<div class="sticky top-0 bg-slate-50/95 backdrop-blur py-1 z-10 space-y-2">' +
         '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">' +
           '<button onclick="setDayFilter(\'all\')" class="px-3 py-1.5 text-xs rounded-full font-bold whitespace-nowrap ' + (uiState.dayFilter === 'all' ? 'bg-brand-navy text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '">全部 (' + appState.spots.length + ')</button>' +
           Object.keys(dm).map(function(k) {
@@ -4156,12 +4794,15 @@
         }).join('');
         return hdr + '<div class="space-y-1.5">' + cards + '</div>';
       }).join('');
-      var emptyHint = !secs.trim() ? '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-2"><div class="text-3xl">🗺️</div><div class="font-bold text-slate-700">這段時間尚無排定景點</div><div>你可以到「✨ 探索」一鍵加入推薦地點，或直接在地圖上「點圖加點」／搜尋全球地點！</div><div class="flex gap-2 justify-center pt-1"><button onclick="openTripSetupModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">🌍 切換國家/範本</button></div></div>' : '';
+      var emptyHint = !secs.trim() ? '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-2"><div class="text-3xl">🗺️</div><div class="font-bold text-slate-700">這段時間尚無排定景點</div><div>你可以到「✨ 探索」或「🗺️ 地圖分頁標籤」一鍵加入推薦地點，或直接在地圖上「點圖加點」／搜尋全球地點！</div><div class="flex gap-2 justify-center pt-1"><button onclick="openTripSetupModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">🌍 切換國家/範本</button></div></div>' : '';
       return pills + '<div class="space-y-2 mt-2">' + (secs.trim() ? secs : emptyHint) + '</div>';
     }
 
     function renderFoodListHtml(isMob) {
       var activeFoods = getActiveFoodList();
+      if (activeFoods.length === 0 && shouldUseLivePois('food') && !isLivePoiLoading('food') && !livePoiCache[getActivePoiCacheKey('food')]) {
+        setTimeout(function() { fetchLivePoisForCategory('food', { skipFit: true }); }, 10);
+      }
       var typeSet = { '全部': true };
       activeFoods.forEach(function(f) { if (f.type) typeSet[f.type] = true; });
       var cats = Object.keys(typeSet);
@@ -4174,8 +4815,10 @@
         '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">' +
         cats.map(function(c) { return '<button onclick="setFoodFilter(\'' + c + '\')" class="px-3 py-1.5 text-xs rounded-full font-bold whitespace-nowrap ' + (uiState.foodFilter === c ? 'bg-amber-500 text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '">' + c + '</button>'; }).join('') + '</div></div>';
       var list = uiState.foodFilter === '全部' ? activeFoods : activeFoods.filter(function(f) { return f.type === uiState.foodFilter; });
-      var emptyFood = '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-2"><div class="text-2xl">🍜</div><div class="font-bold text-slate-700">目前國家／區域尚無內建美食清單</div><div>可直接在「📌 自訂景點」貼上 Google Maps 餐廳連結，或點擊地圖直接新增！</div></div>';
-      return bar + '<div class="space-y-2.5 mt-2">' + (list.length ? list.map(function(f) {
+      var liveLoading = isLivePoiLoading('food');
+      var refreshBar = shouldUseLivePois('food') ? '<div class="flex justify-end mb-1.5"><button type="button" onclick="fetchLivePoisForCategory(\'food\',{force:true})" class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">' + (liveLoading ? '🔍 探索美食中…' : '🔄 即時探索周邊美食') + '</button></div>' : '';
+      var emptyFood = liveLoading ? '<div class="bg-white rounded-2xl border border-amber-200 p-6 text-center text-xs text-amber-800 space-y-2"><div class="text-2xl animate-pulse">🔍</div><div class="font-extrabold">正在即時探索「' + escapeHtml(getActiveCountry().name) + '」周邊美食餐廳…</div></div>' : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-2"><div class="text-2xl">🍜</div><div class="font-bold text-slate-700">目前尚未載入此區美食清單</div><div><button type="button" onclick="fetchLivePoisForCategory(\'food\',{force:true})" class="mt-1 px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold text-xs">🔍 立即探索周邊美食</button></div></div>';
+      return bar + refreshBar + '<div class="space-y-2.5 mt-2">' + (list.length ? list.map(function(f) {
         return '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">' +
           '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">' + escapeHtml(f.badge) + '</span> <span class="text-[11px] text-slate-400">' + escapeHtml(f.area + ' · ' + f.price) + '</span>' +
           '<h4 class="font-bold text-sm mt-1 text-slate-900">' + escapeHtml(f.name) + '</h4>' +
@@ -5647,7 +6290,7 @@
       r.onload = function(e) {
         try {
           var p = JSON.parse(e.target.result);
-          if (p && Array.isArray(p.spots) && Array.isArray(p.checklist)) { appState = normalizeAppState(p); uiState.dayFilter = 'all'; saveState(); renderAll(); setTimeout(function() { flyToActiveDestination(true); }, 100); showToast('成功匯入 JSON！'); }
+          if (p && Array.isArray(p.spots) && Array.isArray(p.checklist)) { appState = normalizeAppState(p); uiState.dayFilter = 'all'; fxState.overrideCurr = null; saveState(); renderAll(); setTimeout(function() { flyToActiveDestination(true); }, 100); showToast('成功匯入 JSON！'); }
           else showToast('JSON 格式不正確');
         } catch (err) { showToast('讀取失敗'); }
       };
@@ -6256,6 +6899,7 @@
       setTimeout(function() { if (!map) initMap(); }, 700);
       initFirebase();
       registerServiceWorker();
+      fetchLiveExchangeRates(false);
       if (photoCfgJustImported) setTimeout(function() { showToast('📸 已自動套用照片雲端上傳設定！'); }, 450);
       if (incomingShareToCustom) {
         setTimeout(function() {

@@ -1,5 +1,5 @@
-/* 全球旅遊互動行程規劃地圖 — Service Worker (v1.0.0) */
-const APP_CACHE = 'global-trip-app-v1';
+/* 全球旅遊互動行程規劃地圖 — Service Worker (v1.1.0) */
+const APP_CACHE = 'global-trip-app-v2';
 const CDN_CACHE = 'global-trip-cdn-v1';
 const TILE_CACHE = 'global-trip-tiles-v1';
 const MAX_TILES = 400;
@@ -29,6 +29,9 @@ const NETWORK_ONLY_HOSTS = [
   'web.app',
   'router.project-osrm.org',
   'nominatim.openstreetmap.org',
+  'overpass-api.de',
+  'overpass.kumi.systems',
+  'open.er-api.com',
   'script.google.com',
   'script.googleusercontent.com'
 ];
