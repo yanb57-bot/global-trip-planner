@@ -2698,7 +2698,16 @@
       };
     }
 
-    // ---- Saved Multi-Trips Library ----
+    // ---- Saved Multi-Trips Library (with Timestamps, Version Badges, Notes & Overwrite) ----
+    var savedTripsSectionOpen = false;
+    var draftSaveTripNote = '';
+    var savedTripEditingId = null;
+    var savedTripEditTitle = '';
+    var savedTripEditNote = '';
+    var savedTripConfirmAction = null; // { id, type: 'delete' | 'overwrite' }
+    var activeSavedTripId = null;
+    var activeSavedTripSyncedAt = null;
+
     function getSavedTrips() {
       try {
         var arr = JSON.parse(safeGet(SAVED_TRIPS_KEY, '[]'));
@@ -2708,23 +2717,196 @@
     function saveSavedTrips(arr) {
       safeSet(SAVED_TRIPS_KEY, JSON.stringify(arr || []));
     }
-    function saveCurrentTripToLibrary() {
-      var list = getSavedTrips();
+    function getSavedTripTimestamp(st) {
+      if (!st) return 0;
+      if (typeof st.savedAt === 'number' && !isNaN(st.savedAt) && st.savedAt > 0) return st.savedAt;
+      if (st.id && /^trip-(\d+)/.test(String(st.id))) {
+        var parsed = Number(String(st.id).replace(/^trip-/, '').split('-')[0]);
+        if (!isNaN(parsed) && parsed > 0) return parsed;
+      }
+      if (st.state && typeof st.state.updatedAt === 'number' && st.state.updatedAt > 0) return st.state.updatedAt;
+      return 0;
+    }
+    function formatSavedTripTime(ts) {
+      if (!ts) return '時間未知';
+      var dt = new Date(ts);
+      if (isNaN(dt.getTime())) return '時間未知';
+      var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+      return dt.getFullYear() + '/' + pad(dt.getMonth() + 1) + '/' + pad(dt.getDate()) + ' ' +
+        pad(dt.getHours()) + ':' + pad(dt.getMinutes()) + ':' + pad(dt.getSeconds());
+    }
+    function formatSavedTripShortTime(ts) {
+      if (!ts) return '';
+      var dt = new Date(ts);
+      if (isNaN(dt.getTime())) return '';
+      var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+      return (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes()) + ':' + pad(dt.getSeconds());
+    }
+    function formatRelativeSavedTime(ts) {
+      if (!ts) return '';
+      var diffSec = Math.floor((Date.now() - ts) / 1000);
+      if (diffSec < 0) return '剛剛';
+      if (diffSec < 60) return '剛剛';
+      var diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return diffMin + ' 分鐘前';
+      var diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return diffHr + ' 小時前';
+      var diffDay = Math.floor(diffHr / 24);
+      if (diffDay < 7) return diffDay + ' 天前';
+      return '';
+    }
+    function getSavedTripMetaSummary(st) {
+      var s = (st && st.state) ? st.state : null;
+      var spotCount = (s && Array.isArray(s.spots)) ? s.spots.length : (st && typeof st.spotCount === 'number' ? st.spotCount : 0);
+      var customCount = (s && Array.isArray(s.customPlaces)) ? s.customPlaces.length : 0;
+      var expenseCount = (s && Array.isArray(s.expenses)) ? s.expenses.length : 0;
+      var hasFlight = !!(s && s.flightInfo && (s.flightInfo.outFlight || s.flightInfo.inFlight || s.flightInfo.outArrAirport || s.flightInfo.inDepAirport));
+      return {
+        spotCount: spotCount,
+        customCount: customCount,
+        expenseCount: expenseCount,
+        hasFlight: hasFlight
+      };
+    }
+    function getNormalizedTripTitleKey(title) {
+      return String(title || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+    function annotateSavedTrips(list) {
+      var sorted = (list || []).slice().sort(function(a, b) {
+        return getSavedTripTimestamp(b) - getSavedTripTimestamp(a);
+      });
+      var groups = {};
+      sorted.forEach(function(st) {
+        var key = getNormalizedTripTitleKey(st.title);
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(st);
+      });
+      return sorted.map(function(st) {
+        var key = getNormalizedTripTitleKey(st.title);
+        var grp = groups[key] || [st];
+        var pos = grp.indexOf(st);
+        var grpSize = grp.length;
+        var versionNum = grpSize - pos;
+        return {
+          item: st,
+          ts: getSavedTripTimestamp(st),
+          groupSize: grpSize,
+          versionNum: versionNum,
+          isLatestInGroup: grpSize > 1 && pos === 0,
+          isOlderInGroup: grpSize > 1 && pos > 0
+        };
+      });
+    }
+    function buildSavedTripEntry(existingId, customTitle, customNote) {
       var cfg = getTripConfig();
       var c = getActiveCountry();
-      var entry = {
-        id: 'trip-' + Date.now(),
-        title: cfg.tripName || (c.name + '旅程'),
+      var now = Date.now();
+      return {
+        id: existingId || ('trip-' + now + '-' + Math.floor(Math.random() * 1000)),
+        title: (customTitle && String(customTitle).trim()) ? String(customTitle).trim() : (cfg.tripName || (c.name + '旅程')),
+        note: (customNote !== undefined && customNote !== null) ? String(customNote).trim() : '',
         flag: c.flag,
         dateRange: formatTripDateRange(),
         spotCount: (appState.spots || []).length,
-        savedAt: Date.now(),
+        savedAt: now,
         state: JSON.parse(JSON.stringify(appState))
       };
+    }
+    function saveCurrentTripToLibrary() {
+      var list = getSavedTrips();
+      var noteEl = document.getElementById('save-trip-note-in');
+      var noteVal = (noteEl ? noteEl.value : draftSaveTripNote) || '';
+      var entry = buildSavedTripEntry(null, null, noteVal);
       list.unshift(entry);
-      if (list.length > 15) list = list.slice(0, 15);
+      list.sort(function(a, b) { return getSavedTripTimestamp(b) - getSavedTripTimestamp(a); });
+      if (list.length > 20) list = list.slice(0, 20);
       saveSavedTrips(list);
-      showToast('💾 已儲存「' + entry.title + '」至我的旅程！');
+      savedTripsSectionOpen = true;
+      draftSaveTripNote = '';
+      savedTripEditingId = null;
+      savedTripConfirmAction = null;
+      activeSavedTripId = entry.id;
+      activeSavedTripSyncedAt = appState.updatedAt || null;
+      showToast('💾 已另存「' + entry.title + '」（' + formatSavedTripShortTime(entry.savedAt) + '）！');
+      openTripSetupModal(true);
+    }
+    function overwriteSavedTrip(id) {
+      var list = getSavedTrips();
+      var idx = list.findIndex(function(x) { return x.id === id; });
+      if (idx < 0) return;
+      var oldItem = list[idx];
+      var noteEl = document.getElementById('save-trip-note-in');
+      var typedNote = ((noteEl ? noteEl.value : draftSaveTripNote) || '').trim();
+      var nextNote = typedNote || (oldItem.note || '');
+      var updated = buildSavedTripEntry(oldItem.id, null, nextNote);
+      list.splice(idx, 1);
+      list.unshift(updated);
+      list.sort(function(a, b) { return getSavedTripTimestamp(b) - getSavedTripTimestamp(a); });
+      saveSavedTrips(list);
+      savedTripsSectionOpen = true;
+      draftSaveTripNote = '';
+      savedTripEditingId = null;
+      savedTripConfirmAction = null;
+      activeSavedTripId = updated.id;
+      activeSavedTripSyncedAt = appState.updatedAt || null;
+      showToast('🔄 已覆蓋更新「' + updated.title + '」（' + formatSavedTripShortTime(updated.savedAt) + '）！');
+      openTripSetupModal(true);
+    }
+    function overwriteLatestMatchingSavedTrip() {
+      var cfg = getTripConfig();
+      var curKey = getNormalizedTripTitleKey(cfg.tripName || '');
+      var annotated = annotateSavedTrips(getSavedTrips());
+      var match = annotated.find(function(x) { return getNormalizedTripTitleKey(x.item.title) === curKey; });
+      if (!match) {
+        saveCurrentTripToLibrary();
+        return;
+      }
+      overwriteSavedTrip(match.item.id);
+    }
+    function startEditSavedTrip(id) {
+      var found = getSavedTrips().find(function(x) { return x.id === id; });
+      if (!found) return;
+      savedTripsSectionOpen = true;
+      savedTripConfirmAction = null;
+      savedTripEditingId = id;
+      savedTripEditTitle = found.title || '';
+      savedTripEditNote = found.note || '';
+      openTripSetupModal(true);
+    }
+    function cancelEditSavedTrip() {
+      savedTripEditingId = null;
+      savedTripsSectionOpen = true;
+      openTripSetupModal(true);
+    }
+    function commitEditSavedTrip(id) {
+      var list = getSavedTrips();
+      var found = list.find(function(x) { return x.id === id; });
+      if (!found) return;
+      var tEl = document.getElementById('edit-saved-trip-title');
+      var nEl = document.getElementById('edit-saved-trip-note');
+      var newTitle = ((tEl ? tEl.value : savedTripEditTitle) || '').trim();
+      var newNote = ((nEl ? nEl.value : savedTripEditNote) || '').trim();
+      if (!newTitle) {
+        showToast('存檔名稱不可空白');
+        return;
+      }
+      found.title = newTitle;
+      found.note = newNote;
+      saveSavedTrips(list);
+      savedTripEditingId = null;
+      savedTripsSectionOpen = true;
+      showToast('✏️ 已更新存檔名稱與備註！');
+      openTripSetupModal(true);
+    }
+    function requestSavedTripConfirm(id, type) {
+      savedTripsSectionOpen = true;
+      savedTripEditingId = null;
+      savedTripConfirmAction = { id: id, type: type };
+      openTripSetupModal(true);
+    }
+    function cancelSavedTripConfirm() {
+      savedTripConfirmAction = null;
+      savedTripsSectionOpen = true;
       openTripSetupModal(true);
     }
     function loadSavedTrip(id) {
@@ -2736,18 +2918,30 @@
       uiState.mapSoloCategory = null;
       uiState.placeAreaFilter = '全部';
       uiState.foodFilter = '全部';
+      savedTripEditingId = null;
+      savedTripConfirmAction = null;
       clearRouteHighlight();
       closeModal();
       closeDetailPanel();
       saveState(50);
+      activeSavedTripId = found.id;
+      activeSavedTripSyncedAt = appState.updatedAt || null;
       renderAll();
       setTimeout(function() { flyToActiveDestination(true); }, 120);
-      showToast('✈️ 已切換至「' + found.title + '」！');
+      var tStr = formatSavedTripShortTime(getSavedTripTimestamp(found));
+      showToast('✈️ 已切換至「' + found.title + '」' + (tStr ? '（' + tStr + ' 存檔）' : '') + '！');
     }
     function deleteSavedTrip(id) {
       var list = getSavedTrips().filter(function(x) { return x.id !== id; });
       saveSavedTrips(list);
-      showToast('已刪除該旅程存檔');
+      if (activeSavedTripId === id) {
+        activeSavedTripId = null;
+        activeSavedTripSyncedAt = null;
+      }
+      savedTripConfirmAction = null;
+      savedTripEditingId = null;
+      savedTripsSectionOpen = true;
+      showToast('🗑️ 已刪除該旅程存檔');
       openTripSetupModal(true);
     }
 
@@ -2767,6 +2961,9 @@
         draftRegionSearching = false;
         draftRegionCandidates = [];
         draftLastAddedRegionId = null;
+        draftSaveTripNote = '';
+        savedTripEditingId = null;
+        savedTripConfirmAction = null;
       }
       renderTripSetupModal();
     }
@@ -3450,17 +3647,103 @@
           '<input type="text" value="' + escapeHtml(val) + '" placeholder="' + (d === 1 ? '出發日' : (d === days && days > 1 ? '回程日' : '第 ' + d + ' 天主題')) + '" oninput="tripDraft.dayTitles[' + d + ']=this.value" class="flex-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs outline-none"></div>';
       }
 
-      var savedTripsHtml = savedList.length ? (
-        '<div class="space-y-1.5 mt-2">' + savedList.map(function(st) {
-          return '<div class="bg-white border border-slate-200 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">' +
-            '<div class="min-w-0"><div class="text-xs font-bold text-slate-900 truncate">' + escapeHtml((st.flag || '🌍') + ' ' + st.title) + '</div>' +
-            '<div class="text-[10px] text-slate-500">' + escapeHtml(st.dateRange) + ' · ' + st.spotCount + ' 景點</div></div>' +
-            '<div class="flex gap-1 shrink-0">' +
-              '<button type="button" onclick="loadSavedTrip(\'' + escapeJsStr(st.id) + '\')" class="px-2.5 py-1 rounded-lg bg-brand text-white text-[11px] font-bold">切換</button>' +
-              '<button type="button" onclick="deleteSavedTrip(\'' + escapeJsStr(st.id) + '\')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">✕</button>' +
-            '</div></div>';
+      var annotatedSaved = annotateSavedTrips(savedList);
+      var curActiveTitleKey = getNormalizedTripTitleKey(getTripConfig().tripName || '');
+      var matchingLatest = annotatedSaved.find(function(x) { return getNormalizedTripTitleKey(x.item.title) === curActiveTitleKey; });
+
+      var savedTripsHtml = annotatedSaved.length ? (
+        '<div class="text-[10px] text-slate-500 mt-2 flex items-center justify-between gap-2">' +
+          '<span>⏱️ 依存檔時間由新到舊排列（最新在最上方）</span>' +
+          '<span>最多保留 20 筆</span>' +
+        '</div>' +
+        '<div class="space-y-2 mt-1.5">' + annotatedSaved.map(function(entry) {
+          var st = entry.item;
+          var meta = getSavedTripMetaSummary(st);
+          var timeStr = formatSavedTripTime(entry.ts);
+          var relStr = formatRelativeSavedTime(entry.ts);
+          var isEditing = savedTripEditingId === st.id;
+          var isConfirmDel = savedTripConfirmAction && savedTripConfirmAction.id === st.id && savedTripConfirmAction.type === 'delete';
+          var isConfirmOvr = savedTripConfirmAction && savedTripConfirmAction.id === st.id && savedTripConfirmAction.type === 'overwrite';
+          var isCurrentSynced = !!(activeSavedTripId === st.id && activeSavedTripSyncedAt && appState.updatedAt === activeSavedTripSyncedAt);
+
+          var badgesHtml = '';
+          if (entry.isLatestInGroup) {
+            badgesHtml += '<span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold whitespace-nowrap">🆕 最新 v' + entry.versionNum + '</span>';
+          } else if (entry.isOlderInGroup) {
+            badgesHtml += '<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold whitespace-nowrap">📜 舊版 v' + entry.versionNum + '</span>';
+          }
+          if (isCurrentSynced) {
+            badgesHtml += '<span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-bold whitespace-nowrap">✓ 使用中</span>';
+          }
+
+          var statsItems = [];
+          if (st.dateRange) statsItems.push('<span>📅 ' + escapeHtml(st.dateRange) + '</span>');
+          statsItems.push('<span>📍 ' + meta.spotCount + ' 景點</span>');
+          if (meta.hasFlight) statsItems.push('<span class="text-sky-700 font-bold">✈️ 航班</span>');
+          if (meta.customCount > 0) statsItems.push('<span class="text-emerald-700">📌 ' + meta.customCount + ' 自訂</span>');
+          if (meta.expenseCount > 0) statsItems.push('<span class="text-amber-700">💰 ' + meta.expenseCount + ' 筆帳</span>');
+
+          var cardCls = entry.isLatestInGroup
+            ? 'bg-emerald-50/40 border-emerald-300 shadow-sm'
+            : (isCurrentSynced ? 'bg-sky-50/30 border-sky-300' : 'bg-white border-slate-200');
+
+          var bodyExtraHtml = '';
+          if (isEditing) {
+            bodyExtraHtml =
+              '<div class="pt-2 border-t border-slate-200 space-y-1.5">' +
+                '<div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">存檔名稱</label>' +
+                  '<input id="edit-saved-trip-title" type="text" value="' + escapeHtml(savedTripEditTitle) + '" oninput="savedTripEditTitle=this.value" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold outline-none focus:border-brand"></div>' +
+                '<div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">版本備註（選填）</label>' +
+                  '<input id="edit-saved-trip-note" type="text" value="' + escapeHtml(savedTripEditNote) + '" oninput="savedTripEditNote=this.value" onkeydown="if(event.key===\'Enter\'){event.preventDefault();commitEditSavedTrip(\'' + escapeJsStr(st.id) + '\');}" placeholder="例如：加完航班、確定版、備案B" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand"></div>' +
+                '<div class="flex gap-1.5">' +
+                  '<button type="button" onclick="commitEditSavedTrip(\'' + escapeJsStr(st.id) + '\')" class="flex-1 py-1.5 rounded-lg bg-brand text-white text-[11px] font-extrabold">💾 儲存修改</button>' +
+                  '<button type="button" onclick="cancelEditSavedTrip()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">取消</button>' +
+                '</div>' +
+              '</div>';
+          } else if (isConfirmDel) {
+            bodyExtraHtml =
+              '<div class="pt-2 border-t border-rose-200 bg-rose-50/70 -mx-2.5 -mb-2 px-2.5 py-2 rounded-b-xl flex items-center justify-between gap-2">' +
+                '<span class="text-[11px] font-bold text-rose-800">確定刪除此存檔' + (entry.groupSize > 1 ? '（v' + entry.versionNum + '）' : '') + '？</span>' +
+                '<div class="flex gap-1 shrink-0">' +
+                  '<button type="button" onclick="deleteSavedTrip(\'' + escapeJsStr(st.id) + '\')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">確認刪除</button>' +
+                  '<button type="button" onclick="cancelSavedTripConfirm()" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-600 text-[11px] font-bold">取消</button>' +
+                '</div>' +
+              '</div>';
+          } else if (isConfirmOvr) {
+            bodyExtraHtml =
+              '<div class="pt-2 border-t border-amber-200 bg-amber-50/80 -mx-2.5 -mb-2 px-2.5 py-2 rounded-b-xl flex items-center justify-between gap-2">' +
+                '<span class="text-[11px] font-bold text-amber-900">以目前旅程覆蓋此檔並更新時間？</span>' +
+                '<div class="flex gap-1 shrink-0">' +
+                  '<button type="button" onclick="overwriteSavedTrip(\'' + escapeJsStr(st.id) + '\')" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-extrabold">確認覆蓋</button>' +
+                  '<button type="button" onclick="cancelSavedTripConfirm()" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-600 text-[11px] font-bold">取消</button>' +
+                '</div>' +
+              '</div>';
+          } else {
+            bodyExtraHtml =
+              '<div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">' +
+                '<button type="button" onclick="loadSavedTrip(\'' + escapeJsStr(st.id) + '\')" class="flex-1 py-1.5 rounded-lg bg-brand hover:bg-brand-dark text-white text-[11px] font-extrabold">📂 切換載入</button>' +
+                '<button type="button" onclick="requestSavedTripConfirm(\'' + escapeJsStr(st.id) + '\', \'overwrite\')" title="以目前行程覆蓋此存檔" class="px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold shrink-0">🔄 覆蓋</button>' +
+                '<button type="button" onclick="startEditSavedTrip(\'' + escapeJsStr(st.id) + '\')" title="修改存檔名稱或版本備註" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0">✏️ 備註</button>' +
+                '<button type="button" onclick="requestSavedTripConfirm(\'' + escapeJsStr(st.id) + '\', \'delete\')" title="刪除此存檔" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-bold shrink-0">🗑️</button>' +
+              '</div>';
+          }
+
+          return '<div class="' + cardCls + ' border rounded-xl px-2.5 py-2 space-y-1.5">' +
+            '<div class="flex items-start justify-between gap-1.5">' +
+              '<div class="min-w-0 flex-1 text-xs font-extrabold text-slate-900 break-words leading-snug">' + escapeHtml((st.flag || '🌍') + ' ' + st.title) + '</div>' +
+              (badgesHtml ? '<div class="flex items-center gap-1 shrink-0">' + badgesHtml + '</div>' : '') +
+            '</div>' +
+            '<div class="text-[11px] font-bold ' + (entry.isLatestInGroup ? 'text-emerald-700' : 'text-slate-600') + '">🕒 存檔：' + escapeHtml(timeStr) + (relStr ? ' <span class="font-normal text-slate-400">（' + escapeHtml(relStr) + '）</span>' : '') + '</div>' +
+            '<div class="text-[10px] text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">' + statsItems.join('') + '</div>' +
+            (st.note ? '<div class="text-[10px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-0.5 inline-block max-w-full break-words">📝 備註：' + escapeHtml(st.note) + '</div>' : '') +
+            bodyExtraHtml +
+          '</div>';
         }).join('') + '</div>'
       ) : '<div class="text-[11px] text-slate-500 mt-1.5">尚無已儲存的旅程，點上方按鈕可將目前行程保存以便隨時切換。</div>';
+
+      var modalBoxEl = document.getElementById('modal-box');
+      var modalBackdropEl = document.getElementById('modal-backdrop');
+      var prevScrollTop = (modalBoxEl && modalBackdropEl && !modalBackdropEl.classList.contains('hidden')) ? modalBoxEl.scrollTop : 0;
 
       openModal(
         '<div class="flex items-center justify-between mb-3">' +
@@ -3493,13 +3776,23 @@
             '<button type="button" onclick="applyTripSetup(\'blank\')" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">✨ 清空景點，以此國家／日期建立空白行程</button>' +
             '<button type="button" onclick="openFlightModal()" class="w-full py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-extrabold text-xs">✈️ 輸入來回航班資訊（自動加入行程景點）</button>' +
           '</div>' +
-          '<details class="border border-slate-200 rounded-2xl p-3 bg-slate-50/70">' +
-            '<summary class="text-xs font-extrabold text-slate-700 cursor-pointer flex items-center justify-between"><span>🧳 我的多旅程存檔切換（' + savedList.length + '）</span></summary>' +
-            '<button type="button" onclick="saveCurrentTripToLibrary()" class="w-full mt-2 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">💾 備份目前旅程到存檔清單</button>' +
+          '<details id="saved-trips-details" ontoggle="savedTripsSectionOpen=this.open" class="border border-slate-200 rounded-2xl p-3 bg-slate-50/70"' + (savedTripsSectionOpen ? ' open' : '') + '>' +
+            '<summary class="text-xs font-extrabold text-slate-700 cursor-pointer flex items-center justify-between gap-2"><span>🧳 我的多旅程存檔切換（' + savedList.length + '）</span><span class="text-[10px] font-bold text-slate-400">含時間與新舊標記</span></summary>' +
+            '<div class="mt-2.5 space-y-1.5">' +
+              '<input id="save-trip-note-in" type="text" value="' + escapeHtml(draftSaveTripNote) + '" oninput="draftSaveTripNote=this.value" placeholder="版本備註（選填，如：加完航班、調整D3）" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-amber-500">' +
+              '<div class="flex gap-1.5">' +
+                '<button type="button" onclick="saveCurrentTripToLibrary()" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-sm">💾 ' + (matchingLatest ? '另存新版本備份' : '備份目前旅程到存檔清單') + '</button>' +
+                (matchingLatest ? '<button type="button" onclick="overwriteLatestMatchingSavedTrip()" title="直接更新同行程最新存檔，避免重複累積" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs shadow-sm shrink-0">🔄 覆蓋最新版</button>' : '') +
+              '</div>' +
+            '</div>' +
             savedTripsHtml +
           '</details>' +
         '</div>'
       );
+
+      if (prevScrollTop > 0 && modalBoxEl) {
+        modalBoxEl.scrollTop = prevScrollTop;
+      }
     }
 
     function applyTripSetup(mode) {
