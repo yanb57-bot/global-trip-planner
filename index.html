@@ -4092,6 +4092,879 @@
     }
 
     // =========================================================================
+    // 1D. VOICE EXPENSE TRACKER & SMART CHINESE BOOKKEEPING ENGINE
+    // =========================================================================
+    var EXPENSE_CATEGORIES = [
+      { id: '餐飲美食', icon: '🍽️', color: '#f59e0b', bgCls: 'bg-amber-100 text-amber-800', kw: ['吃', '喝', '餐', '飯', '麵', '湯', '鍋', '燒肉', '拉麵', '壽司', '咖啡', '奶茶', '茶', '甜點', '蛋糕', '小吃', '早餐', '午餐', '晚餐', '宵夜', '早茶', '點心', '居酒屋', '酒吧', '啤酒', '小籠', '生煎', '烤鴨', '火鍋', '冰', '麵包', '飲料', '水果', '餐廳', '美食', '便當', '牛肉', '海鮮', '泰奶', '豬腳', '咖哩', '串燒'] },
+      { id: '交通移動', icon: '🚆', color: '#0284c7', bgCls: 'bg-sky-100 text-sky-800', kw: ['搭', '坐', '計程車', 'taxi', 'grab', 'uber', '滴滴', '高德', '地鐵', '捷運', '鐵路', 'jr', '高鐵', '新幹線', '火車', '公車', '巴士', '客運', '船', '渡輪', '機票', '飛機', '機場接送', '加油', '油錢', '停車', '過路費', '租車', '包車', '接送', '交通卡', '儲值', '西瓜卡', 'suica', 'icoca', '悠遊卡', '八達通', '乘車', '嘟嘟車', '摩托', '機車'] },
+      { id: '購物伴手禮', icon: '🛍️', color: '#ec4899', bgCls: 'bg-pink-100 text-pink-800', kw: ['伴手禮', '手信', '藥妝', '衣服', '外套', '褲', '鞋', '包', '免稅', '百貨', '商場', 'outlet', '零食', '禮盒', '蝴蝶酥', '青團', '紀念品', '美妝', '保養品', '香水', '精品', '扭蛋', '公仔', '潮牌', '超市', '唐吉訶德', '7-11', '全家', '超商', '雜貨', '文創', '絲巾', '茶葉', '買', '購'] },
+      { id: '門票景點', icon: '🎟️', color: '#6366f1', bgCls: 'bg-indigo-100 text-indigo-800', kw: ['門票', '入場', '樂園', '迪士尼', '環球影城', 'usj', '博物館', '美術館', '展望台', '觀景台', '纜車', '水族館', '動物園', '故宮', '長城', '寺廟', '神社', '古鎮', '園林', '拙政園', '雷峰塔', '船票', '遊船', '景區', '快速通關', '票'] },
+      { id: '住宿飯店', icon: '🏨', color: '#8b5cf6', bgCls: 'bg-violet-100 text-violet-800', kw: ['飯店', '酒店', '民宿', '住宿', '房費', '旅館', '溫泉', '青旅', 'airbnb', 'agoda', 'booking', 'check-in', '訂房', '押金', '城市稅', '住宿稅'] },
+      { id: '體驗娛樂', icon: '💆', color: '#10b981', bgCls: 'bg-emerald-100 text-emerald-800', kw: ['按摩', 'spa', '腳底', '美甲', '和服', '漢服', '旗袍', '旅拍', '寫真', '潛水', '浮潛', '泛舟', '滑雪', '演出', '表演', '秀', '演唱會', '導覽', '一日遊', 'esim', 'sim卡', '網卡', '漫遊', 'wifi', '洗頭', '理髮', '採耳', '泡湯'] },
+      { id: '其他消費', icon: '📦', color: '#64748b', bgCls: 'bg-slate-100 text-slate-700', kw: [] }
+    ];
+
+    var EXPENSE_PAYMENTS = [
+      { id: '現金', label: '💵 現金', kw: ['現金', '付現', '現鈔', '零錢', '紙鈔', '鈔票', 'cash'] },
+      { id: '信用卡', label: '💳 信用卡', kw: ['信用卡', '刷卡', '刷', 'visa', 'master', 'jcb', '銀聯', '簽帳', '金融卡', 'debit', 'credit'] },
+      { id: '支付寶', label: '🔵 支付寶', kw: ['支付寶', '支付宝', 'alipay'] },
+      { id: '微信支付', label: '🟢 微信支付', kw: ['微信', 'wechat'] },
+      { id: 'LINE Pay', label: '💚 LINE Pay', kw: ['line pay', 'linepay', '賴佩', '街口', '全支付', '台灣pay'] },
+      { id: 'Apple/Google Pay', label: '📱 行動支付', kw: ['apple pay', 'applepay', 'google pay', 'googlepay', '行動支付', '感應'] },
+      { id: '交通卡', label: '🚇 交通卡', kw: ['交通卡', '西瓜卡', 'suica', 'pasmo', 'icoca', '悠遊卡', '八達通', 't-money', 'tmoney', 'rabbit', '乘車碼'] },
+      { id: '其他', label: '🧾 其他', kw: [] }
+    ];
+
+    var expenseDraft = {
+      editId: null,
+      voiceText: '',
+      parsedNotice: '',
+      dateTime: '',
+      place: '',
+      item: '',
+      category: '餐飲美食',
+      amount: '',
+      currency: '',
+      payment: '現金',
+      payer: '',
+      note: ''
+    };
+    var expenseFilterCat = '全部';
+    var expenseStatsExpanded = true;
+    var expenseFormOpen = true;
+    var expenseVoiceRec = null;
+    var expenseVoiceListening = false;
+
+    function getNowDateTimeInputStr() {
+      var d = new Date();
+      var pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function formatExpenseDisplayDateTime(dtStr) {
+      if (!dtStr) return '';
+      var s = String(dtStr).replace('T', ' ');
+      var m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?/);
+      if (m) return Number(m[2]) + '/' + Number(m[3]) + (m[4] ? (' ' + m[4]) : '');
+      return s;
+    }
+
+    function getExpenseCategoryMeta(catId) {
+      return EXPENSE_CATEGORIES.find(function(c) { return c.id === catId; }) || EXPENSE_CATEGORIES[EXPENSE_CATEGORIES.length - 1];
+    }
+
+    function getExpensePaymentLabel(payId) {
+      var found = EXPENSE_PAYMENTS.find(function(p) { return p.id === payId; });
+      return found ? found.label : ('🧾 ' + (payId || '其他'));
+    }
+
+    function getDefaultExpenseCurrency() {
+      var code = getActiveCurrencyCode();
+      return (code && CURRENCY_CATALOG[code]) ? code : 'TWD';
+    }
+
+    function convertAmountToTwd(amount, currCode, customRatePerTwd) {
+      var amt = Number(amount);
+      if (!isFinite(amt) || isNaN(amt) || amt <= 0) return { twd: 0, ratePerTwd: 1 };
+      var code = String(currCode || 'TWD').toUpperCase();
+      if (code === 'TWD') return { twd: Math.round(amt), ratePerTwd: 1 };
+      var rate = (typeof customRatePerTwd === 'number' && customRatePerTwd > 0) ? customRatePerTwd : getRatePerTwd(code);
+      if (!rate || rate <= 0) rate = 1;
+      return { twd: Math.round(amt / rate), ratePerTwd: rate };
+    }
+
+    function formatCurrencyAmount(amount, currCode) {
+      var code = String(currCode || 'TWD').toUpperCase();
+      var info = CURRENCY_CATALOG[code];
+      var sym = info ? info.symbol : (code === 'TWD' ? 'NT$' : (code + ' '));
+      var n = Number(amount || 0);
+      var str = Math.abs(n % 1) > 0.001 ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : Math.round(n).toLocaleString();
+      return sym + str + (code !== 'TWD' ? (' ' + code) : '');
+    }
+
+    function formatExpenseRateNote(currCode, ratePerTwd) {
+      var code = String(currCode || 'TWD').toUpperCase();
+      if (code === 'TWD' || !ratePerTwd || ratePerTwd <= 0) return '台幣原幣';
+      var info = CURRENCY_CATALOG[code] || { unitStep: 1 };
+      var step = info.unitStep || 1;
+      var twdForStep = step / ratePerTwd;
+      return step.toLocaleString() + ' ' + code + ' ≈ NT$' + formatFxNum(twdForStep);
+    }
+
+    // ---- Chinese Spoken Number Parser (e.g., 三千五百二十 / 兩百八 / 一萬二 / 五十) ----
+    function parseChineseNumber(cnStr) {
+      if (!cnStr) return NaN;
+      var s = String(cnStr).trim().replace(/兩/g, '二').replace(/兩/g, '二').replace(/〇/g, '零');
+      if (/^\d+(?:\.\d+)?$/.test(s)) return parseFloat(s);
+      var digits = { '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+      // Handle colloquial shorthand like 三千五 -> 3500, 兩百八 -> 280, 一萬二 -> 12000, 五萬五 -> 55000
+      var shortM = s.match(/^([一二三四五六七八九])(萬|千|百)([一二三四五六七八九])$/);
+      if (shortM) {
+        var uMap = { '萬': 10000, '千': 1000, '百': 100 };
+        var base = uMap[shortM[2]];
+        return digits[shortM[1]] * base + digits[shortM[3]] * (base / 10);
+      }
+      var total = 0, section = 0, num = 0;
+      var matchedAny = false;
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (digits.hasOwnProperty(ch)) {
+          num = digits[ch];
+          matchedAny = true;
+        } else if (ch === '十') {
+          section += (num === 0 && !matchedAny ? 1 : (num === 0 ? 1 : num)) * 10;
+          num = 0;
+          matchedAny = true;
+        } else if (ch === '百') {
+          section += (num || 1) * 100;
+          num = 0;
+          matchedAny = true;
+        } else if (ch === '千') {
+          section += (num || 1) * 1000;
+          num = 0;
+          matchedAny = true;
+        } else if (ch === '萬') {
+          section += num;
+          total += (section || 1) * 10000;
+          section = 0;
+          num = 0;
+          matchedAny = true;
+        }
+      }
+      if (!matchedAny) return NaN;
+      return total + section + num;
+    }
+
+    function parseVoiceExpenseText(rawText) {
+      var text = String(rawText || '').trim();
+      var res = {
+        dateTime: getNowDateTimeInputStr(),
+        place: '',
+        item: '',
+        category: '',
+        amount: '',
+        currency: getDefaultExpenseCurrency(),
+        payment: '現金',
+        hasTime: false,
+        hasAmount: false,
+        hasPayment: false
+      };
+      if (!text) return res;
+
+      var work = text;
+      var pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
+      var now = new Date();
+      var year = now.getFullYear(), month = now.getMonth() + 1, day = now.getDate();
+      var hour = now.getHours(), minute = now.getMinutes();
+
+      // 1. Parse Date (今天/昨天/前天/M月D日/M/D/YYYY-MM-DD/第N天)
+      if (/前天/.test(work)) {
+        var d2 = new Date(now.getTime() - 2 * 86400000);
+        year = d2.getFullYear(); month = d2.getMonth() + 1; day = d2.getDate();
+        work = work.replace(/前天/g, ' ');
+        res.hasTime = true;
+      } else if (/昨天|昨日/.test(work)) {
+        var d1 = new Date(now.getTime() - 86400000);
+        year = d1.getFullYear(); month = d1.getMonth() + 1; day = d1.getDate();
+        work = work.replace(/昨天|昨日/g, ' ');
+        res.hasTime = true;
+      } else if (/今天|今日|剛剛|剛才/.test(work)) {
+        work = work.replace(/今天|今日|剛剛|剛才/g, ' ');
+        res.hasTime = true;
+      }
+
+      var ymdM = work.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (ymdM) {
+        year = Number(ymdM[1]); month = Number(ymdM[2]); day = Number(ymdM[3]);
+        work = work.replace(ymdM[0], ' ');
+        res.hasTime = true;
+      } else {
+        var mdM = work.match(/(\d{1,2})\s*[月\/]\s*(\d{1,2})\s*[日號]?/);
+        if (mdM && Number(mdM[1]) >= 1 && Number(mdM[1]) <= 12 && Number(mdM[2]) >= 1 && Number(mdM[2]) <= 31) {
+          month = Number(mdM[1]); day = Number(mdM[2]);
+          work = work.replace(mdM[0], ' ');
+          res.hasTime = true;
+        }
+      }
+
+      // 2. Parse Time (14:30 / 下午兩點半 / 晚上7點15分 / 中午 / 早上)
+      var pmBias = 0;
+      if (/下午|傍晚|晚上|今晚|夜裡|深夜/.test(work)) pmBias = 12;
+      var hhmmM = work.match(/(?:早上|上午|中午|下午|傍晚|晚上|今晚)?\s*(\d{1,2}):(\d{2})/);
+      if (hhmmM) {
+        hour = Number(hhmmM[1]); minute = Number(hhmmM[2]);
+        if (pmBias === 12 && hour >= 1 && hour <= 11) hour += 12;
+        work = work.replace(hhmmM[0], ' ');
+        res.hasTime = true;
+      } else {
+        var cnTimeM = work.match(/(早上|上午|中午|下午|傍晚|晚上|今晚)?\s*([0-9一二兩三四五六七八九十]{1,3})\s*[點時](半|([0-9一二兩三四五六七八九十]{1,3})\s*分?)?/);
+        if (cnTimeM) {
+          var hVal = /^\d+$/.test(cnTimeM[2]) ? Number(cnTimeM[2]) : parseChineseNumber(cnTimeM[2]);
+          if (!isNaN(hVal) && hVal >= 0 && hVal <= 24) {
+            var pfx = cnTimeM[1] || '';
+            if ((/下午|傍晚|晚上|今晚/.test(pfx) || pmBias === 12) && hVal >= 1 && hVal <= 11) hVal += 12;
+            if (/中午/.test(pfx) && hVal >= 1 && hVal <= 5) hVal += 12;
+            hour = Math.min(23, hVal);
+            if (cnTimeM[3] === '半') minute = 30;
+            else if (cnTimeM[4]) {
+              var mVal = /^\d+$/.test(cnTimeM[4]) ? Number(cnTimeM[4]) : parseChineseNumber(cnTimeM[4]);
+              minute = (!isNaN(mVal) && mVal >= 0 && mVal <= 59) ? mVal : 0;
+            } else minute = 0;
+            work = work.replace(cnTimeM[0], ' ');
+            res.hasTime = true;
+          }
+        } else if (/早上|上午/.test(work)) {
+          hour = 9; minute = 0; work = work.replace(/早上|上午/g, ' '); res.hasTime = true;
+        } else if (/中午/.test(work)) {
+          hour = 12; minute = 30; work = work.replace(/中午/g, ' '); res.hasTime = true;
+        } else if (/下午/.test(work)) {
+          hour = 15; minute = 0; work = work.replace(/下午/g, ' '); res.hasTime = true;
+        } else if (/傍晚/.test(work)) {
+          hour = 17; minute = 30; work = work.replace(/傍晚/g, ' '); res.hasTime = true;
+        } else if (/晚上|今晚/.test(work)) {
+          hour = 19; minute = 30; work = work.replace(/晚上|今晚/g, ' '); res.hasTime = true;
+        }
+      }
+      res.dateTime = year + '-' + pad(month) + '-' + pad(day) + 'T' + pad(hour) + ':' + pad(minute);
+
+      // 3. Parse Currency
+      var currPatterns = [
+        { code: 'TWD', rx: /新台幣|台幣|臺幣|TWD|NT\$?/i },
+        { code: 'JPY', rx: /日圓|日幣|日元|JPY|円/i },
+        { code: 'CNY', rx: /人民幣|人民币|CNY|RMB/i },
+        { code: 'THB', rx: /泰銖|泰幣|泰铢|THB/i },
+        { code: 'KRW', rx: /韓元|韓幣|韓圜|韩元|KRW/i },
+        { code: 'USD', rx: /美元|美金|USD/i },
+        { code: 'EUR', rx: /歐元|欧元|EUR/i },
+        { code: 'HKD', rx: /港幣|港元|HKD/i },
+        { code: 'SGD', rx: /新幣|新加坡幣|SGD/i },
+        { code: 'VND', rx: /越南盾|越盾|VND/i },
+        { code: 'GBP', rx: /英鎊|GBP/i },
+        { code: 'CHF', rx: /瑞士法郎|瑞郎|CHF/i },
+        { code: 'AUD', rx: /澳幣|澳元|AUD/i },
+        { code: 'MYR', rx: /馬幣|令吉|MYR/i }
+      ];
+      for (var ci = 0; ci < currPatterns.length; ci++) {
+        if (currPatterns[ci].rx.test(work)) {
+          res.currency = currPatterns[ci].code;
+          break;
+        }
+      }
+
+      // 4. Parse Amount (prefer numbers adjacent to currency/money words, fallback to standalone Arabic/Chinese numbers)
+      var amtNum = NaN;
+      var amtMatchedStr = '';
+      var currWords = '新台幣|台幣|臺幣|日圓|日幣|日元|人民幣|人民币|泰銖|泰幣|韓元|韓幣|韓圜|美元|美金|歐元|港幣|港元|新幣|越南盾|越盾|英鎊|瑞郎|澳幣|馬幣|TWD|JPY|CNY|RMB|THB|KRW|USD|EUR|HKD|SGD|VND|GBP|CHF|AUD|MYR|NT\\$|塊錢|塊|元|円';
+      var rNumCurr = new RegExp('(?:花了?|付了?|刷了?|共|約|大約|消費|金額|價格)?\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(?:' + currWords + ')', 'i');
+      var m1 = work.match(rNumCurr);
+      if (m1) {
+        amtNum = parseFloat(m1[1].replace(/,/g, ''));
+        amtMatchedStr = m1[0];
+      }
+      if (isNaN(amtNum)) {
+        var rCurrNum = new RegExp('(?:' + currWords + ')\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)', 'i');
+        var m2 = work.match(rCurrNum);
+        if (m2) {
+          amtNum = parseFloat(m2[1].replace(/,/g, ''));
+          amtMatchedStr = m2[0];
+        }
+      }
+      if (isNaN(amtNum)) {
+        var rCnCurr = new RegExp('(?:花了?|付了?|刷了?|共|消費)?\\s*([一二兩三四五六七八九十百千萬零]{1,9})\\s*(?:' + currWords + ')', 'i');
+        var m3 = work.match(rCnCurr);
+        if (m3) {
+          amtNum = parseChineseNumber(m3[1]);
+          amtMatchedStr = m3[0];
+        }
+      }
+      if (isNaN(amtNum)) {
+        var m4 = work.match(/(?:花了?|付了?|刷了?|消費|金額|共)\s*(\d+(?:,\d{3})*(?:\.\d+)?)/);
+        if (m4) {
+          amtNum = parseFloat(m4[1].replace(/,/g, ''));
+          amtMatchedStr = m4[0];
+        }
+      }
+      if (isNaN(amtNum)) {
+        var m5 = work.match(/\b(\d+(?:,\d{3})*(?:\.\d+)?)\b/);
+        if (m5) {
+          amtNum = parseFloat(m5[1].replace(/,/g, ''));
+          amtMatchedStr = m5[0];
+        }
+      }
+      if (!isNaN(amtNum) && amtNum > 0) {
+        res.amount = String(amtNum);
+        res.hasAmount = true;
+        if (amtMatchedStr) work = work.replace(amtMatchedStr, ' ');
+      }
+
+      // 5. Parse Payment Method
+      var lowFull = text.toLowerCase();
+      for (var pi = 0; pi < EXPENSE_PAYMENTS.length; pi++) {
+        var pm = EXPENSE_PAYMENTS[pi];
+        var matchedPay = false;
+        for (var pk = 0; pk < pm.kw.length; pk++) {
+          if (lowFull.indexOf(pm.kw[pk].toLowerCase()) >= 0) {
+            res.payment = pm.id;
+            res.hasPayment = true;
+            matchedPay = true;
+            break;
+          }
+        }
+        if (matchedPay) break;
+      }
+      // Remove payment phrases from residual work text (bind whitespace inside prefix group so ' 付現金' matches completely)
+      work = work.replace(/(?:(?:使用|用|以|付|刷)\s*)?(?:現金|現鈔|付現|信用卡|刷卡|支付寶|支付宝|Alipay|微信支付|微信|WeChat|LINE\s*Pay|街口|全支付|Apple\s*Pay|Google\s*Pay|行動支付|西瓜卡|Suica|ICOCA|悠遊卡|八達通|T-money|交通卡|乘車碼)(?:付款|支付|結帳|付費|付)?/gi, ' ');
+
+      // 6. Parse Place (match itinerary spot names first, then 在/於/去/到 pattern)
+      var spots = appState.spots || [];
+      for (var si = 0; si < spots.length; si++) {
+        var spClean = String(spots[si].name || '').split(/[（(→＆&・\s]/)[0].trim();
+        if (spClean.length >= 2 && text.indexOf(spClean) >= 0) {
+          res.place = spClean;
+          work = work.replace(spClean, ' ');
+          break;
+        }
+      }
+      if (!res.place) {
+        var plM = work.match(/(?:在|於)\s*([^\s,，。、!！;；]{2,16}?)(?=(?:吃|喝|買|搭|坐|住|逛|看|玩|做|花|付|刷|點|消費|訂|租|洗|按|門票|停車|加油|\s|,|，|$))/);
+        if (plM && plM[1]) {
+          res.place = plM[1].trim();
+          work = work.replace(plM[0], ' ');
+        }
+      }
+
+      // 7. Parse Item (clean remaining description)
+      var cleanedItem = work
+        .replace(/(?:在|於|花了?|付了?|刷了?|用|使用|支付|付款|結帳|消費|金額|大約|共|一共|總共|人民幣|日圓|日幣|泰銖|韓元|台幣|新台幣|美元|歐元|港幣|塊錢|塊|元)/g, ' ')
+        .replace(/[,，。、!！;；:：]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      res.item = cleanedItem || (res.place ? (res.place + ' 消費') : text.slice(0, 24));
+
+      // 8. Auto-classify Category (check specific domains like tickets/hotel/experience/transit/food before generic shopping '買')
+      var lowCat = (text + ' ' + res.item + ' ' + res.place).toLowerCase();
+      var chosenCat = '其他消費';
+      var catPriority = ['門票景點', '住宿飯店', '體驗娛樂', '交通移動', '餐飲美食', '購物伴手禮'];
+      for (var cpIdx = 0; cpIdx < catPriority.length; cpIdx++) {
+        var catObj = getExpenseCategoryMeta(catPriority[cpIdx]);
+        if (!catObj || !catObj.kw.length) continue;
+        var hit = false;
+        for (var j = 0; j < catObj.kw.length; j++) {
+          if (lowCat.indexOf(catObj.kw[j].toLowerCase()) >= 0) {
+            chosenCat = catObj.id;
+            hit = true;
+            break;
+          }
+        }
+        if (hit) break;
+      }
+      res.category = chosenCat;
+      return res;
+    }
+
+    function applyParsedExpenseToDraft(rawText, fromVoice) {
+      var parsed = parseVoiceExpenseText(rawText);
+      expenseDraft.voiceText = rawText;
+      expenseDraft.dateTime = parsed.dateTime;
+      if (parsed.place) expenseDraft.place = parsed.place;
+      if (parsed.item) expenseDraft.item = parsed.item;
+      expenseDraft.category = parsed.category;
+      if (parsed.amount) expenseDraft.amount = parsed.amount;
+      expenseDraft.currency = parsed.currency;
+      expenseDraft.payment = parsed.payment;
+      var parts = [];
+      if (parsed.hasAmount) parts.push(formatCurrencyAmount(parsed.amount, parsed.currency));
+      if (parsed.place) parts.push('📍' + parsed.place);
+      if (parsed.item) parts.push(parsed.item);
+      parts.push(getExpenseCategoryMeta(parsed.category).icon + parsed.category);
+      parts.push(getExpensePaymentLabel(parsed.payment));
+      expenseDraft.parsedNotice = (fromVoice ? '🎙️ 語音已自動解析：' : '✨ 已智慧解析：') + parts.join(' · ');
+      expenseFormOpen = true;
+      renderAll();
+      showToast(parsed.hasAmount ? '✨ 已解析消費內容，確認後按「記錄消費」即可！' : '已解析文字，請補填消費金額後儲存');
+    }
+
+    function parseExpenseVoiceInputBox() {
+      var el = document.getElementById('exp-voice-in');
+      var txt = ((el ? el.value : expenseDraft.voiceText) || '').trim();
+      if (!txt) {
+        showToast('請先點「🎙️ 語音記帳」說話，或輸入一句消費描述');
+        if (el) el.focus();
+        return;
+      }
+      applyParsedExpenseToDraft(txt, false);
+    }
+
+    function fillSampleVoiceExpense(sample) {
+      applyParsedExpenseToDraft(sample, false);
+    }
+
+    function toggleExpenseVoiceInput() {
+      if (expenseVoiceListening && expenseVoiceRec) {
+        try { expenseVoiceRec.stop(); } catch (e) {}
+        return;
+      }
+      var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('此瀏覽器不支援網頁語音辨識，可直接用手機鍵盤麥克風🎤輸入後點「✨ 智慧解析」');
+        var el = document.getElementById('exp-voice-in');
+        if (el) el.focus();
+        return;
+      }
+      try {
+        var rec = new SpeechRec();
+        rec.lang = 'zh-TW';
+        rec.interimResults = true;
+        rec.continuous = false;
+        rec.maxAlternatives = 1;
+        expenseVoiceRec = rec;
+        expenseVoiceListening = true;
+        expenseFormOpen = true;
+        var finalTxt = '';
+        renderAll();
+        showToast('🎙️ 請說出消費時間、地點、事項、金額與支付方式…');
+
+        rec.onresult = function(ev) {
+          var interim = '';
+          for (var i = ev.resultIndex; i < ev.results.length; i++) {
+            var tr = ev.results[i][0].transcript || '';
+            if (ev.results[i].isFinal) finalTxt += tr;
+            else interim += tr;
+          }
+          var liveStr = (finalTxt + interim).trim();
+          expenseDraft.voiceText = liveStr;
+          var inp = document.getElementById('exp-voice-in');
+          if (inp) inp.value = liveStr;
+        };
+        rec.onerror = function(ev) {
+          expenseVoiceListening = false;
+          expenseVoiceRec = null;
+          renderAll();
+          var errMap = { 'not-allowed': '未授予麥克風權限，請於瀏覽器允許麥克風或改用鍵盤語音輸入', 'no-speech': '未偵測到語音，請再試一次', 'network': '語音辨識服務需要連線' };
+          showToast(errMap[ev.error] || ('語音辨識中斷（' + ev.error + '）'));
+        };
+        rec.onend = function() {
+          expenseVoiceListening = false;
+          expenseVoiceRec = null;
+          var textToParse = (finalTxt || expenseDraft.voiceText || '').trim();
+          if (textToParse) {
+            applyParsedExpenseToDraft(textToParse, true);
+          } else {
+            renderAll();
+          }
+        };
+        rec.start();
+      } catch (e) {
+        expenseVoiceListening = false;
+        expenseVoiceRec = null;
+        showToast('無法啟動語音辨識，請改用鍵盤麥克風輸入文字後點「✨ 解析」');
+      }
+    }
+
+    function resetExpenseDraft() {
+      expenseDraft = {
+        editId: null,
+        voiceText: '',
+        parsedNotice: '',
+        dateTime: getNowDateTimeInputStr(),
+        place: '',
+        item: '',
+        category: '餐飲美食',
+        amount: '',
+        currency: getDefaultExpenseCurrency(),
+        payment: '現金',
+        payer: uiState.myName || '我',
+        note: ''
+      };
+    }
+
+    function syncExpenseDraftFromDom() {
+      var g = function(id) { var el = document.getElementById(id); return el ? el.value : null; };
+      var v;
+      if ((v = g('exp-voice-in')) !== null) expenseDraft.voiceText = v;
+      if ((v = g('exp-dt-in')) !== null) expenseDraft.dateTime = v;
+      if ((v = g('exp-place-in')) !== null) expenseDraft.place = v;
+      if ((v = g('exp-item-in')) !== null) expenseDraft.item = v;
+      if ((v = g('exp-cat-in')) !== null) expenseDraft.category = v;
+      if ((v = g('exp-amt-in')) !== null) expenseDraft.amount = v;
+      if ((v = g('exp-curr-in')) !== null) expenseDraft.currency = v;
+      if ((v = g('exp-pay-in')) !== null) expenseDraft.payment = v;
+      if ((v = g('exp-payer-in')) !== null) expenseDraft.payer = v;
+      if ((v = g('exp-note-in')) !== null) expenseDraft.note = v;
+    }
+
+    function updateExpenseLiveTwdPreview() {
+      syncExpenseDraftFromDom();
+      var prevEl = document.getElementById('exp-twd-preview');
+      if (!prevEl) return;
+      var curr = expenseDraft.currency || getDefaultExpenseCurrency();
+      var amt = parseFloat(expenseDraft.amount);
+      if (!isNaN(amt) && amt > 0) {
+        var conv = convertAmountToTwd(amt, curr);
+        prevEl.textContent = '≈ NT$' + conv.twd.toLocaleString() + '（當時匯率：' + formatExpenseRateNote(curr, conv.ratePerTwd) + '）';
+      } else {
+        var r = getRatePerTwd(curr);
+        prevEl.textContent = '目前匯率：' + formatExpenseRateNote(curr, r);
+      }
+    }
+
+    function saveExpenseEntry() {
+      syncExpenseDraftFromDom();
+      var amt = parseFloat(expenseDraft.amount);
+      if (isNaN(amt) || amt <= 0) {
+        showToast('請輸入大於 0 的消費金額');
+        var aEl = document.getElementById('exp-amt-in');
+        if (aEl) aEl.focus();
+        return;
+      }
+      var item = (expenseDraft.item || '').trim() || (expenseDraft.place ? (expenseDraft.place + ' 消費') : expenseDraft.category);
+      var place = (expenseDraft.place || '').trim();
+      var curr = (expenseDraft.currency || getDefaultExpenseCurrency()).toUpperCase();
+      var cat = expenseDraft.category || '其他消費';
+      var payment = expenseDraft.payment || '現金';
+      var dtStr = expenseDraft.dateTime || getNowDateTimeInputStr();
+      var payer = (expenseDraft.payer || uiState.myName || '我').trim();
+      var note = (expenseDraft.note || '').trim();
+
+      if (!Array.isArray(appState.expenses)) appState.expenses = [];
+      var existing = expenseDraft.editId ? appState.expenses.find(function(x) { return x.id === expenseDraft.editId; }) : null;
+      // Preserve locked rate if editing same currency; otherwise lock current live/cached rate
+      var useRate = (existing && existing.currency === curr && existing.ratePerTwd > 0) ? existing.ratePerTwd : null;
+      var conv = convertAmountToTwd(amt, curr, useRate);
+
+      if (existing) {
+        existing.dateTime = dtStr;
+        existing.place = place;
+        existing.item = item;
+        existing.category = cat;
+        existing.amount = amt;
+        existing.currency = curr;
+        existing.ratePerTwd = conv.ratePerTwd;
+        existing.twdAmount = conv.twd;
+        existing.payment = payment;
+        existing.payer = payer;
+        existing.note = note;
+        if (expenseDraft.voiceText) existing.rawVoice = expenseDraft.voiceText;
+      } else {
+        appState.expenses.unshift({
+          id: 'exp-' + Date.now(),
+          dateTime: dtStr,
+          place: place,
+          item: item,
+          category: cat,
+          amount: amt,
+          currency: curr,
+          ratePerTwd: conv.ratePerTwd,
+          twdAmount: conv.twd,
+          payment: payment,
+          payer: payer,
+          note: note,
+          rawVoice: expenseDraft.voiceText || '',
+          createdAt: Date.now()
+        });
+      }
+
+      var wasEdit = !!existing;
+      resetExpenseDraft();
+      saveState(50);
+      renderAll();
+      showToast(wasEdit
+        ? ('💾 已更新消費「' + item + '」（NT$' + conv.twd.toLocaleString() + '）')
+        : ('💰 已記帳「' + item + '」' + formatCurrencyAmount(amt, curr) + ' ≈ NT$' + conv.twd.toLocaleString()));
+    }
+
+    function editExpenseEntry(id) {
+      var found = (appState.expenses || []).find(function(x) { return x.id === id; });
+      if (!found) return;
+      expenseDraft = {
+        editId: found.id,
+        voiceText: found.rawVoice || '',
+        parsedNotice: '',
+        dateTime: found.dateTime || getNowDateTimeInputStr(),
+        place: found.place || '',
+        item: found.item || '',
+        category: found.category || '其他消費',
+        amount: String(found.amount || ''),
+        currency: found.currency || getDefaultExpenseCurrency(),
+        payment: found.payment || '現金',
+        payer: found.payer || uiState.myName || '我',
+        note: found.note || ''
+      };
+      expenseFormOpen = true;
+      renderAll();
+      var mc = document.getElementById(uiState.mode === 'mobile' ? 'mobile-page-container' : 'pc-sidebar-body');
+      if (mc) mc.scrollTop = 0;
+    }
+
+    function deleteExpenseEntry(id) {
+      appState.expenses = (appState.expenses || []).filter(function(x) { return x.id !== id; });
+      if (expenseDraft.editId === id) resetExpenseDraft();
+      saveState(50);
+      renderAll();
+      showToast('已刪除此筆記帳紀錄');
+    }
+
+    function exportExpensesCsv() {
+      var list = appState.expenses || [];
+      if (!list.length) { showToast('目前尚無消費紀錄可匯出'); return; }
+      var esc = function(v) {
+        var s = String(v === null || v === undefined ? '' : v);
+        return /[",\n\r]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+      };
+      var rows = [['消費時間', '分類', '消費事項', '消費地點', '原始金額', '幣別', '當時匯率(1TWD兌外幣)', '換算台幣(TWD)', '支付方式', '付款人', '備註'].join(',')];
+      list.forEach(function(e) {
+        rows.push([
+          formatExpenseDisplayDateTime(e.dateTime), e.category, e.item, e.place,
+          e.amount, e.currency, e.ratePerTwd || 1, e.twdAmount || 0, e.payment, e.payer, e.note
+        ].map(esc).join(','));
+      });
+      var totalTwd = list.reduce(function(sum, e) { return sum + Number(e.twdAmount || 0); }, 0);
+      rows.push(['合計', '', '共 ' + list.length + ' 筆', '', '', '', '', totalTwd, '', '', ''].map(esc).join(','));
+      var safeTrip = (getTripConfig().tripName || '旅遊記帳').replace(/[\\/:*?"<>|\s]+/g, '_');
+      triggerBlobDownload('\uFEFF' + rows.join('\r\n'), 'text/csv;charset=utf-8', safeTrip + '_記帳明細_' + new Date().toISOString().slice(0, 10) + '.csv');
+      showToast('📥 已匯出記帳 CSV 報表！');
+    }
+
+    function renderExpensesSubHtml() {
+      var list = appState.expenses || [];
+      if (!expenseDraft.dateTime) expenseDraft.dateTime = getNowDateTimeInputStr();
+      if (!expenseDraft.currency) expenseDraft.currency = getDefaultExpenseCurrency();
+      if (!expenseDraft.payer && uiState.myName) expenseDraft.payer = uiState.myName;
+
+      // 1. Totals & Breakdown by currency / category / payment
+      var totalTwd = 0;
+      var byCurr = {};
+      var byCat = {};
+      var byPay = {};
+      list.forEach(function(e) {
+        var twd = Number(e.twdAmount || 0);
+        totalTwd += twd;
+        var cc = String(e.currency || 'TWD').toUpperCase();
+        byCurr[cc] = (byCurr[cc] || 0) + Number(e.amount || 0);
+        var ct = e.category || '其他消費';
+        byCat[ct] = (byCat[ct] || 0) + twd;
+        var pm = e.payment || '其他';
+        byPay[pm] = (byPay[pm] || 0) + twd;
+      });
+
+      var currSummaryChips = Object.keys(byCurr).map(function(cc) {
+        return '<span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">' + escapeHtml(formatCurrencyAmount(byCurr[cc], cc)) + '</span>';
+      }).join('');
+
+      var activeCurr = getDefaultExpenseCurrency();
+      var activeRateNote = formatExpenseRateNote(activeCurr, getRatePerTwd(activeCurr));
+
+      var catBarHtml = '';
+      if (totalTwd > 0) {
+        var catRows = EXPENSE_CATEGORIES.filter(function(c) { return byCat[c.id] > 0; }).sort(function(a, b) { return byCat[b.id] - byCat[a.id]; });
+        catBarHtml =
+          '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm mb-3 space-y-2">' +
+            '<div class="flex items-center justify-between text-xs">' +
+              '<span class="font-extrabold text-slate-800">📊 分類與支付方式統計</span>' +
+              '<button type="button" onclick="exportExpensesCsv()" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold">📥 匯出 CSV</button>' +
+            '</div>' +
+            '<div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-100">' +
+              catRows.map(function(c) {
+                var pct = Math.max(2, Math.round((byCat[c.id] / totalTwd) * 100));
+                return '<div style="width:' + pct + '%;background:' + c.color + '" title="' + escapeHtml(c.id + ' NT$' + byCat[c.id].toLocaleString()) + '"></div>';
+              }).join('') +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-1.5">' +
+              catRows.map(function(c) {
+                var pct = Math.round((byCat[c.id] / totalTwd) * 100);
+                return '<div class="bg-slate-50 rounded-xl px-2 py-1.5 flex items-center justify-between gap-1 text-[11px]">' +
+                  '<span class="font-bold text-slate-700 truncate">' + c.icon + ' ' + escapeHtml(c.id) + '</span>' +
+                  '<span class="font-extrabold text-slate-900 shrink-0">NT$' + byCat[c.id].toLocaleString() + ' <span class="text-[10px] text-slate-400 font-semibold">' + pct + '%</span></span>' +
+                '</div>';
+              }).join('') +
+            '</div>' +
+            '<div class="flex flex-wrap gap-1 pt-1 border-t border-slate-100">' +
+              Object.keys(byPay).sort(function(a, b) { return byPay[b] - byPay[a]; }).map(function(p) {
+                return '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">' + escapeHtml(getExpensePaymentLabel(p)) + ' NT$' + byPay[p].toLocaleString() + '</span>';
+              }).join('') +
+            '</div>' +
+          '</div>';
+      }
+
+      var summaryCard =
+        '<div class="bg-gradient-to-br from-emerald-700 via-teal-700 to-slate-900 text-white rounded-2xl p-3.5 shadow-sm mb-3 space-y-2">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div>' +
+              '<div class="text-[11px] text-emerald-200 font-bold">💰 行程消費總額（依消費當下匯率換算）</div>' +
+              '<div class="text-2xl font-extrabold tracking-tight mt-0.5">NT$ ' + totalTwd.toLocaleString() + '</div>' +
+            '</div>' +
+            '<div class="text-right shrink-0">' +
+              '<span class="inline-block px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-bold">共 ' + list.length + ' 筆</span>' +
+              '<div class="mt-1"><button type="button" onclick="fetchLiveExchangeRates(true)" class="px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold">🔄 更新匯率</button></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+            (currSummaryChips || '<span class="text-[11px] text-emerald-100">尚無消費紀錄，用下方語音或表單記下第一筆！</span>') +
+          '</div>' +
+          '<div class="text-[10px] text-emerald-200/90 flex items-center justify-between gap-2">' +
+            '<span>目前參考匯率：' + escapeHtml(activeRateNote) + '</span>' +
+            '<span>☁️ 同步旅伴</span>' +
+          '</div>' +
+        '</div>';
+
+      // 2. Voice + Manual Expense Entry Card
+      var currCodes = ['TWD'].concat(Object.keys(CURRENCY_CATALOG));
+      var curDraftCurr = expenseDraft.currency || activeCurr;
+      var curAmtNum = parseFloat(expenseDraft.amount);
+      var twdPreviewText = (!isNaN(curAmtNum) && curAmtNum > 0)
+        ? ('≈ NT$' + convertAmountToTwd(curAmtNum, curDraftCurr).twd.toLocaleString() + '（當時匯率：' + formatExpenseRateNote(curDraftCurr, getRatePerTwd(curDraftCurr)) + '）')
+        : ('目前匯率：' + formatExpenseRateNote(curDraftCurr, getRatePerTwd(curDraftCurr)));
+
+      var spotDatalist = '<datalist id="exp-spot-list">' +
+        (appState.spots || []).map(function(s) { return '<option value="' + escapeHtml(s.name) + '">'; }).join('') +
+      '</datalist>';
+
+      var samplePrompt = activeCurr === 'CNY'
+        ? '今天中午在佳家湯包吃小籠包花了 128 人民幣用支付寶'
+        : (activeCurr === 'JPY'
+          ? '今天下午2點半在淺草寺買伴手禮 3500 日圓刷信用卡'
+          : (activeCurr === 'THB'
+            ? '剛剛在曼谷搭 Grab 計程車 280 泰銖付現金'
+            : '今天晚上在市區吃晚餐花了 450 ' + activeCurr + ' 刷信用卡'));
+
+      var formCard =
+        '<div class="bg-white rounded-2xl border-2 border-emerald-200 p-3 shadow-sm mb-3 space-y-2.5">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="font-extrabold text-sm text-emerald-900">' + (expenseDraft.editId ? '✏️ 編輯消費紀錄' : '🎙️ 語音智慧記帳 ／ 手動記帳') + '</div>' +
+            (expenseDraft.editId ? '<button type="button" onclick="resetExpenseDraft();renderAll();" class="text-xs text-slate-400 font-bold">取消編輯 ✕</button>' : '') +
+          '</div>' +
+          // Voice capture block
+          '<div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-2.5 space-y-2">' +
+            '<div class="flex gap-1.5">' +
+              '<button type="button" onclick="toggleExpenseVoiceInput()" class="flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-1.5 ' +
+                (expenseVoiceListening ? 'bg-rose-600 text-white animate-pulse' : 'bg-emerald-600 hover:bg-emerald-700 text-white') + '">' +
+                '<span>' + (expenseVoiceListening ? '🔴 聆聽中…（點此停止並解析）' : '🎙️ 語音記帳（說出時間、地點、金額、事項、支付方式）') + '</span>' +
+              '</button>' +
+            '</div>' +
+            '<div class="flex gap-1.5">' +
+              '<input id="exp-voice-in" type="text" value="' + escapeHtml(expenseDraft.voiceText || '') + '" oninput="expenseDraft.voiceText=this.value" onkeydown="if(event.key===\'Enter\'){event.preventDefault();parseExpenseVoiceInputBox();}" placeholder="例：' + escapeHtml(samplePrompt) + '" class="flex-1 min-w-0 bg-white border border-emerald-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500">' +
+              '<button type="button" onclick="parseExpenseVoiceInputBox()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shrink-0">✨ 解析</button>' +
+            '</div>' +
+            '<div class="flex items-center justify-between gap-1 text-[10px] text-emerald-800">' +
+              '<span class="truncate">💡 也可點右側範例試用自動分類：</span>' +
+              '<button type="button" onclick="fillSampleVoiceExpense(\'' + escapeJsStr(samplePrompt) + '\')" class="px-2 py-0.5 rounded-md bg-white border border-emerald-300 font-bold shrink-0">填入範例</button>' +
+            '</div>' +
+            (expenseDraft.parsedNotice ? '<div class="bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-emerald-800">' + escapeHtml(expenseDraft.parsedNotice) + '</div>' : '') +
+          '</div>' +
+
+          // Structured fields
+          '<div class="grid grid-cols-2 gap-2 text-xs">' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">消費金額</label>' +
+              '<input id="exp-amt-in" type="number" inputmode="decimal" step="any" min="0" value="' + escapeHtml(expenseDraft.amount || '') + '" oninput="updateExpenseLiveTwdPreview()" placeholder="輸入金額" class="w-full min-w-0 border border-slate-300 rounded-xl px-2.5 py-1.5 text-sm font-extrabold text-emerald-900 outline-none focus:border-emerald-500">' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">幣別</label>' +
+              '<select id="exp-curr-in" onchange="updateExpenseLiveTwdPreview()" class="w-full min-w-0 border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold bg-white">' +
+                currCodes.map(function(cc) {
+                  var lbl = cc === 'TWD' ? '🇹🇼 TWD 新台幣' : (CURRENCY_CATALOG[cc].flag + ' ' + cc + ' ' + CURRENCY_CATALOG[cc].name);
+                  return '<option value="' + cc + '"' + (cc === curDraftCurr ? ' selected' : '') + '>' + escapeHtml(lbl) + '</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+          '<div id="exp-twd-preview" class="text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-2.5 py-1.5">' + escapeHtml(twdPreviewText) + '</div>' +
+
+          '<div class="grid grid-cols-2 gap-2 text-xs">' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">消費事項</label>' +
+              '<input id="exp-item-in" type="text" value="' + escapeHtml(expenseDraft.item || '') + '" oninput="expenseDraft.item=this.value" placeholder="如：小籠包午餐、伴手禮" class="w-full min-w-0 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none focus:border-emerald-500">' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">消費分類</label>' +
+              '<select id="exp-cat-in" onchange="expenseDraft.category=this.value" class="w-full min-w-0 border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold bg-white">' +
+                EXPENSE_CATEGORIES.map(function(c) {
+                  return '<option value="' + c.id + '"' + (c.id === (expenseDraft.category || '餐飲美食') ? ' selected' : '') + '>' + c.icon + ' ' + escapeHtml(c.id) + '</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-2 gap-2 text-xs">' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">消費地點</label>' +
+              '<input id="exp-place-in" type="text" list="exp-spot-list" value="' + escapeHtml(expenseDraft.place || '') + '" oninput="expenseDraft.place=this.value" placeholder="可選行程景點或手填" class="w-full min-w-0 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500">' +
+              spotDatalist +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">支付方式</label>' +
+              '<select id="exp-pay-in" onchange="expenseDraft.payment=this.value" class="w-full min-w-0 border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold bg-white">' +
+                EXPENSE_PAYMENTS.map(function(p) {
+                  return '<option value="' + p.id + '"' + (p.id === (expenseDraft.payment || '現金') ? ' selected' : '') + '>' + escapeHtml(p.label) + '</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-2 gap-2 text-xs">' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">消費時間</label>' +
+              '<input id="exp-dt-in" type="datetime-local" value="' + escapeHtml(expenseDraft.dateTime || getNowDateTimeInputStr()) + '" onchange="expenseDraft.dateTime=this.value" class="w-full min-w-0 border border-slate-300 rounded-xl px-2 py-1.5 text-[11px] font-bold bg-white">' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold text-slate-600 mb-1">付款人／備註</label>' +
+              '<input id="exp-payer-in" type="text" value="' + escapeHtml(expenseDraft.payer || uiState.myName || '我') + '" oninput="expenseDraft.payer=this.value" placeholder="如：小明 / 公費" class="w-full min-w-0 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500">' +
+            '</div>' +
+          '</div>' +
+
+          '<button type="button" onclick="saveExpenseEntry()" class="w-full py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white font-extrabold text-xs shadow">' +
+            (expenseDraft.editId ? '💾 儲存修改並同步' : '💾 記錄消費並依當時匯率換算台幣') +
+          '</button>' +
+        '</div>';
+
+      // 3. Category filter pills + Expense list
+      var filterPills =
+        '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 mb-2">' +
+          '<button type="button" onclick="expenseFilterCat=\'全部\';renderAll();" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ' + (expenseFilterCat === '全部' ? 'bg-slate-900 text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '">全部 (' + list.length + ')</button>' +
+          EXPENSE_CATEGORIES.map(function(c) {
+            var cnt = list.filter(function(e) { return e.category === c.id; }).length;
+            if (!cnt && expenseFilterCat !== c.id) return '';
+            var act = expenseFilterCat === c.id;
+            return '<button type="button" onclick="expenseFilterCat=\'' + escapeJsStr(c.id) + '\';renderAll();" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ' + (act ? 'bg-emerald-600 text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '">' + c.icon + ' ' + escapeHtml(c.id) + ' (' + cnt + ')</button>';
+          }).join('') +
+        '</div>';
+
+      var filtered = expenseFilterCat === '全部' ? list : list.filter(function(e) { return e.category === expenseFilterCat; });
+      var itemsHtml = filtered.length ? filtered.map(function(e) {
+        var cm = getExpenseCategoryMeta(e.category);
+        var rateLbl = formatExpenseRateNote(e.currency, e.ratePerTwd);
+        return '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="min-w-0">' +
+              '<div class="flex items-center gap-1 flex-wrap">' +
+                '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + cm.bgCls + '">' + cm.icon + ' ' + escapeHtml(e.category || '其他消費') + '</span>' +
+                '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">' + escapeHtml(getExpensePaymentLabel(e.payment)) + '</span>' +
+                (e.payer ? '<span class="text-[10px] text-slate-400 font-semibold">👤 ' + escapeHtml(e.payer) + '</span>' : '') +
+              '</div>' +
+              '<h4 class="font-bold text-sm text-slate-900 mt-1 leading-snug">' + escapeHtml(e.item) + '</h4>' +
+              '<div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">' +
+                (e.place ? '<span>📍 ' + escapeHtml(e.place) + '</span>' : '') +
+                (e.dateTime ? '<span>🕒 ' + escapeHtml(formatExpenseDisplayDateTime(e.dateTime)) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="text-right shrink-0">' +
+              '<div class="font-extrabold text-sm text-emerald-700">NT$ ' + Number(e.twdAmount || 0).toLocaleString() + '</div>' +
+              (e.currency !== 'TWD' ? '<div class="text-[11px] font-bold text-slate-600">' + escapeHtml(formatCurrencyAmount(e.amount, e.currency)) + '</div>' : '') +
+              '<div class="text-[9px] text-slate-400">' + escapeHtml(rateLbl) + '</div>' +
+            '</div>' +
+          '</div>' +
+          (e.rawVoice ? '<div class="mt-1.5 text-[10px] text-slate-400 bg-slate-50 rounded-lg px-2 py-1 truncate">🎙️ ' + escapeHtml(e.rawVoice) + '</div>' : '') +
+          '<div class="flex justify-end gap-1.5 mt-2 pt-1.5 border-t border-slate-100">' +
+            '<button type="button" onclick="editExpenseEntry(\'' + escapeJsStr(e.id) + '\')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">✏️ 編輯</button>' +
+            '<button type="button" onclick="deleteExpenseEntry(\'' + escapeJsStr(e.id) + '\')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">🗑️ 刪除</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-1.5"><div class="text-2xl">💰</div><div class="font-bold text-slate-700">還沒有消費紀錄</div><div>點上方「🎙️ 語音記帳」說出時間、地點、金額、事項與支付方式，就會自動分類並依當時匯率換算台幣！</div></div>';
+
+      return summaryCard + formCard + catBarHtml + filterPills + '<div class="space-y-2">' + itemsHtml + '</div>';
+    }
+
+    // =========================================================================
     // 2. SAFE STORAGE & HELPERS
     // =========================================================================
     function safeGet(k, fallback) {
@@ -4237,6 +5110,7 @@
         packing: (raw && Array.isArray(raw.packing)) ? raw.packing : (Array.isArray(fb.packing) ? fb.packing : starter.packing),
         discussions: (raw && Array.isArray(raw.discussions)) ? raw.discussions : (Array.isArray(fb.discussions) ? fb.discussions : []),
         customPlaces: (raw && Array.isArray(raw.customPlaces)) ? raw.customPlaces : (Array.isArray(fb.customPlaces) ? fb.customPlaces : []),
+        expenses: (raw && Array.isArray(raw.expenses)) ? raw.expenses : (Array.isArray(fb.expenses) ? fb.expenses : []),
         updatedAt: (raw && raw.updatedAt) ? raw.updatedAt : Date.now()
       };
     }
@@ -4675,6 +5549,7 @@
         packing: appState.packing || [],
         discussions: appState.discussions || [],
         customPlaces: appState.customPlaces || [],
+        expenses: appState.expenses || [],
         updatedAt: appState.updatedAt || Date.now()
       }));
       fbMod.setDoc(docRef, payload).then(function() {
@@ -6600,26 +7475,29 @@
       var ideaCnt = (appState.discussions || []).length;
       var shopRem = (appState.shopping || []).filter(function(s) { return !s.done; }).length;
       var packRem = (appState.packing || []).filter(function(p) { return !p.done; }).length;
+      var expCnt = (appState.expenses || []).length;
       var cur = uiState.todoSubTab || 'todos';
       var tabs = [
         { key: 'todos', icon: '✅', label: '待辦', badge: todoRem, activeCls: 'bg-brand text-white shadow' },
-        { key: 'ideas', icon: '💬', label: '旅伴討論', badge: ideaCnt, activeCls: 'bg-indigo-600 text-white shadow' },
-        { key: 'shopping', icon: '🛍️', label: '購買清單', badge: shopRem, activeCls: 'bg-pink-600 text-white shadow' },
-        { key: 'packing', icon: '🎒', label: '行前必備', badge: packRem, activeCls: 'bg-amber-600 text-white shadow' }
+        { key: 'expenses', icon: '💰', label: '記帳', badge: expCnt, activeCls: 'bg-emerald-600 text-white shadow' },
+        { key: 'ideas', icon: '💬', label: '討論', badge: ideaCnt, activeCls: 'bg-indigo-600 text-white shadow' },
+        { key: 'shopping', icon: '🛍️', label: '購買', badge: shopRem, activeCls: 'bg-pink-600 text-white shadow' },
+        { key: 'packing', icon: '🎒', label: '行前', badge: packRem, activeCls: 'bg-amber-600 text-white shadow' }
       ];
       var subBar = '<div class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur pb-2 pt-0.5 no-select">' +
-        '<div class="grid grid-cols-4 gap-1 bg-slate-200/80 p-1 rounded-2xl">' +
+        '<div class="grid grid-cols-5 gap-1 bg-slate-200/80 p-1 rounded-2xl">' +
           tabs.map(function(t) {
             var act = cur === t.key;
-            return '<button onclick="setTodoSubTab(\'' + t.key + '\')" class="py-2 px-1 rounded-xl text-[11px] font-bold transition flex flex-col items-center justify-center gap-0.5 ' + (act ? t.activeCls : 'text-slate-600 hover:bg-white/60') + '">' +
+            return '<button onclick="setTodoSubTab(\'' + t.key + '\')" class="py-2 px-0.5 rounded-xl text-[10px] font-bold transition flex flex-col items-center justify-center gap-0.5 ' + (act ? t.activeCls : 'text-slate-600 hover:bg-white/60') + '">' +
               '<span class="text-sm leading-none">' + t.icon + '</span>' +
-              '<span class="leading-tight whitespace-nowrap">' + t.label + (t.badge > 0 ? ' <span class="opacity-85">(' + t.badge + ')</span>' : '') + '</span>' +
+              '<span class="leading-tight whitespace-nowrap">' + t.label + (t.badge > 0 ? '<span class="opacity-85">(' + t.badge + ')</span>' : '') + '</span>' +
             '</button>';
           }).join('') +
         '</div></div>';
 
       var body = '';
-      if (cur === 'ideas') body = renderIdeasSubHtml();
+      if (cur === 'expenses') body = renderExpensesSubHtml();
+      else if (cur === 'ideas') body = renderIdeasSubHtml();
       else if (cur === 'shopping') body = renderShoppingSubHtml();
       else if (cur === 'packing') body = renderPackingSubHtml();
       else body = renderTodosSubHtml();
