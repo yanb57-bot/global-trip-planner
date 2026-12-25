@@ -3491,6 +3491,7 @@
             (!isCustom ? '<button type="button" onclick="applyTripSetup(\'template\')" class="w-full py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white font-extrabold text-xs shadow">🚀 套用國家／日期並載入精選範本行程</button>' : '') +
             '<button type="button" onclick="applyTripSetup(\'keep\')" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">🗺️ 僅更新國家／區域與日期（保留目前景點）</button>' +
             '<button type="button" onclick="applyTripSetup(\'blank\')" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">✨ 清空景點，以此國家／日期建立空白行程</button>' +
+            '<button type="button" onclick="openFlightModal()" class="w-full py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-extrabold text-xs">✈️ 輸入來回航班資訊（自動加入行程景點）</button>' +
           '</div>' +
           '<details class="border border-slate-200 rounded-2xl p-3 bg-slate-50/70">' +
             '<summary class="text-xs font-extrabold text-slate-700 cursor-pointer flex items-center justify-between"><span>🧳 我的多旅程存檔切換（' + savedList.length + '）</span></summary>' +
@@ -3513,6 +3514,7 @@
 
       if (mode === 'template') {
         var starter = buildStarterDataForDestination(nextCfg.countryCode, nextCfg.regionIds, newTotalDays);
+        appState.flightInfo = null;
         appState.spots = starter.spots;
         appState.checklist = starter.checklist;
         appState.shopping = starter.shopping;
@@ -3522,6 +3524,7 @@
       } else if (mode === 'blank') {
         nextCfg.dayTitles = {};
         appState.tripConfig = nextCfg;
+        appState.flightInfo = null;
         appState.spots = [];
         var blankStarter = buildStarterDataForDestination('CUSTOM', [], newTotalDays);
         appState.checklist = blankStarter.checklist;
@@ -3579,6 +3582,513 @@
       if (legendTransit) {
         legendTransit.textContent = c.transitLabel || '捷運/交通';
       }
+    }
+
+    // =========================================================================
+    // 1C. ROUND-TRIP FLIGHT PLANNER & AUTO-INSERT INTO ITINERARY SPOTS
+    // =========================================================================
+    var AIRLINE_PREFIX_MAP = {
+      BR: '長榮航空', CI: '中華航空', JX: '星宇航空', IT: '台灣虎航', AE: '華信航空', B7: '立榮航空',
+      CX: '國泰航空', HX: '香港航空', UO: '香港快運',
+      MU: '中國東方航空', FM: '上海航空', CA: '中國國際航空', CZ: '中國南方航空', HU: '海南航空', MF: '廈門航空', '9C': '春秋航空', HO: '吉祥航空', ZH: '深圳航空',
+      JL: '日本航空', NH: '全日空 ANA', MM: '樂桃航空', GK: '捷星日本',
+      TG: '泰國航空', FD: '亞洲航空', SL: '泰獅航', VZ: '泰越捷航空',
+      KE: '大韓航空', OZ: '韓亞航空', '7C': '濟州航空', TW: '德威航空', LJ: '真航空',
+      SQ: '新加坡航空', TR: '酷航', VN: '越南航空', VJ: '越捷航空', MH: '馬來西亞航空', AK: '亞洲航空',
+      AF: '法國航空', LH: '漢莎航空', KL: '荷蘭皇家航空', BA: '英國航空', LX: '瑞士國際航空',
+      UA: '聯合航空', DL: '達美航空', QF: '澳洲航空', EK: '阿聯酋航空', QR: '卡達航空'
+    };
+
+    function inferAirlineFromFlightNo(flightNo) {
+      var s = String(flightNo || '').trim().toUpperCase();
+      if (s.length < 2) return '';
+      var p2 = s.slice(0, 2);
+      return AIRLINE_PREFIX_MAP[p2] || '';
+    }
+
+    function getAirportByCode(code) {
+      var up = String(code || '').trim().toUpperCase();
+      if (!up) return null;
+      return GLOBAL_AIRPORTS.find(function(a) { return a.code === up; }) || null;
+    }
+
+    function getDefaultDestAirportCode() {
+      var c = getActiveCountry();
+      var regs = getActiveRegions();
+      var rid = regs[0] ? regs[0].id : '';
+      var regionMap = {
+        tokyo: 'NRT', kansai: 'KIX', hokkaido: 'CTS', okinawa: 'OKA', kyushu: 'FUK',
+        bkk: 'BKK', kan: 'BKK', cnx: 'CNX', hkt: 'HKT',
+        shanghai: 'PVG', beijing: 'PEK', chengdu: 'TFU', guangzhou: 'CAN', xian: 'XIY',
+        seoul: 'ICN', busan: 'PUS', jeju: 'CJU',
+        danang: 'DAD', hcmc: 'SGN', hanoi: 'HAN', phuquoc: 'PQC',
+        paris: 'CDG', south_fr: 'NCE', rome: 'FCO', milan: 'MXP',
+        zurich: 'ZRH', geneva: 'GVA', london: 'LHR',
+        la: 'LAX', sf: 'SFO', nyc: 'JFK', hawaii: 'HNL',
+        sydney: 'SYD', melbourne: 'MEL'
+      };
+      if (rid && regionMap[rid]) return regionMap[rid];
+      var countryMap = {
+        JP: 'NRT', TH: 'BKK', CN: 'PVG', KR: 'ICN', VN: 'DAD', SG: 'SIN', HK: 'HKG',
+        FR: 'CDG', IT: 'FCO', CH: 'ZRH', GB: 'LHR', US: 'LAX', AU: 'SYD', TW: 'TPE'
+      };
+      if (countryMap[c.code]) return countryMap[c.code];
+      // Nearest airport to active destination center for CUSTOM countries
+      var target = getDestinationBoundsOrCenter();
+      var best = GLOBAL_AIRPORTS[0], bestD = Infinity;
+      GLOBAL_AIRPORTS.forEach(function(ap) {
+        var d = haversineKm(target.center[0], target.center[1], ap.lat, ap.lng);
+        if (d < bestD) { bestD = d; best = ap; }
+      });
+      return best ? best.code : 'NRT';
+    }
+
+    function buildAirportSelectOptions(selectedCode) {
+      var groups = [
+        { label: '🇹🇼 台灣出發／抵達', codes: ['TPE', 'TSA', 'RMQ', 'KHH'] },
+        { label: '🇨🇳 中國主要機場', codes: ['PVG', 'SHA', 'PEK', 'PKX', 'HGH', 'CAN', 'SZX', 'CTU', 'TFU', 'CKG', 'XIY', 'XMN'] },
+        { label: '🇯🇵 日本主要機場', codes: ['NRT', 'HND', 'KIX', 'ITM', 'CTS', 'OKA', 'FUK', 'NGO'] },
+        { label: '🇹🇭 泰國主要機場', codes: ['BKK', 'DMK', 'CNX', 'HKT', 'USM', 'KBV'] },
+        { label: '🇰🇷 韓國主要機場', codes: ['ICN', 'GMP', 'PUS', 'CJU'] },
+        { label: '🌏 東南亞與港澳', codes: ['HKG', 'MFM', 'SIN', 'DAD', 'SGN', 'HAN', 'PQC', 'KUL', 'DPS', 'MNL'] },
+        { label: '🇪🇺 歐洲主要機場', codes: ['CDG', 'ORY', 'NCE', 'FCO', 'MXP', 'VCE', 'ZRH', 'GVA', 'LHR', 'LGW', 'FRA', 'AMS', 'BCN'] },
+        { label: '🇺🇸 美洲與紐澳', codes: ['LAX', 'SFO', 'JFK', 'HNL', 'YVR', 'SYD', 'MEL', 'AKL'] }
+      ];
+      var sel = String(selectedCode || '').toUpperCase();
+      return groups.map(function(g) {
+        var opts = g.codes.map(function(code) {
+          var ap = getAirportByCode(code);
+          if (!ap) return '';
+          return '<option value="' + ap.code + '"' + (ap.code === sel ? ' selected' : '') + '>' + escapeHtml(ap.code + ' · ' + ap.name.replace(/\s*\([A-Z]{3}\)\s*$/, '')) + '</option>';
+        }).join('');
+        return '<optgroup label="' + escapeHtml(g.label) + '">' + opts + '</optgroup>';
+      }).join('');
+    }
+
+    function parseHHMMToMin(hhmm) {
+      var m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      return Number(m[1]) * 60 + Number(m[2]);
+    }
+
+    function formatFlightDurationText(fromAp, toAp, depTime, arrTime, overnight) {
+      var dMin = parseHHMMToMin(depTime);
+      var aMin = parseHHMMToMin(arrTime);
+      if (dMin !== null && aMin !== null) {
+        var tzDiff = ((toAp ? toAp.tz : 8) - (fromAp ? fromAp.tz : 8)) * 60;
+        var dur = aMin - dMin - tzDiff + (overnight ? 1440 : 0);
+        if (dur <= 0) dur += 1440;
+        if (dur >= 20 && dur <= 1800) return formatDuration(dur);
+      }
+      if (fromAp && toAp) {
+        var airKm = haversineKm(fromAp.lat, fromAp.lng, toAp.lat, toAp.lng);
+        return formatDuration(Math.max(35, Math.round((airKm / 780) * 60 + 35)));
+      }
+      return '';
+    }
+
+    function computeCheckinTimeText(depTime, isIntl) {
+      var dMin = parseHHMMToMin(depTime);
+      if (dMin === null) return isIntl ? '起飛前 2.5–3 小時' : '起飛前 1.5–2 小時';
+      var lead = isIntl ? 150 : 90;
+      var cMin = (dMin - lead + 1440) % 1440;
+      return minutesToHHMM(cMin);
+    }
+
+    function getDefaultFlightDraft() {
+      var existing = appState.flightInfo;
+      if (existing && existing.outbound && existing.inbound) {
+        return JSON.parse(JSON.stringify(existing));
+      }
+      var cfg = getTripConfig();
+      var destCode = getDefaultDestAirportCode();
+      var origCode = destCode === 'TPE' ? 'KHH' : 'TPE';
+      return {
+        outbound: {
+          date: cfg.startDate || getDefaultDates(5).startDate,
+          flightNo: '',
+          airline: '',
+          fromCode: origCode,
+          toCode: destCode,
+          depTime: '09:00',
+          arrTime: '13:00',
+          overnight: false,
+          terminal: ''
+        },
+        inbound: {
+          date: cfg.endDate || getDefaultDates(5).endDate,
+          flightNo: '',
+          airline: '',
+          fromCode: destCode,
+          toCode: origCode,
+          depTime: '15:00',
+          arrTime: '18:00',
+          overnight: false,
+          terminal: ''
+        },
+        syncTripDates: true,
+        includeOriginSpot: false,
+        replacePlaceholder: true
+      };
+    }
+
+    function renderFlightSummaryCardHtml() {
+      var fi = appState.flightInfo;
+      if (!fi || !fi.outbound || !fi.inbound) {
+        return '<div onclick="openFlightModal()" class="bg-sky-50 hover:bg-sky-100/80 border border-sky-200 rounded-2xl px-3 py-2.5 mb-2 shadow-sm cursor-pointer flex items-center justify-between gap-2 transition">' +
+          '<div class="min-w-0">' +
+            '<div class="text-xs font-extrabold text-sky-900">✈️ 來回航班設定</div>' +
+            '<div class="text-[11px] text-sky-700 truncate">輸入航班號與日期，自動加入去／回程行程景點</div>' +
+          '</div>' +
+          '<span class="px-2.5 py-1.5 rounded-xl bg-sky-600 text-white text-[11px] font-extrabold shrink-0">＋ 設定航班</span>' +
+        '</div>';
+      }
+      var ob = fi.outbound, ib = fi.inbound;
+      var fmtShortDate = function(ymd) {
+        var dt = parseYMD(ymd);
+        return dt ? ((dt.getMonth() + 1) + '/' + dt.getDate()) : (ymd || '');
+      };
+      return '<div class="bg-white border border-sky-200 rounded-2xl p-2.5 mb-2 shadow-sm space-y-1.5">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="text-xs font-extrabold text-sky-900 flex items-center gap-1"><span>✈️</span><span>來回航班資訊</span></div>' +
+          '<button type="button" onclick="openFlightModal()" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold">✏️ 編輯航班</button>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 gap-1 text-[11px]">' +
+          '<div class="bg-sky-50/70 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">' +
+            '<span class="font-extrabold text-sky-800 shrink-0">🛫 去程 ' + escapeHtml(fmtShortDate(ob.date)) + '</span>' +
+            '<span class="font-bold text-slate-800 truncate">' + escapeHtml((ob.flightNo ? ob.flightNo.toUpperCase() + ' · ' : '') + ob.fromCode + ' ' + (ob.depTime || '') + ' → ' + ob.toCode + ' ' + (ob.arrTime || '') + (ob.overnight ? '(+1)' : '')) + '</span>' +
+          '</div>' +
+          '<div class="bg-indigo-50/70 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">' +
+            '<span class="font-extrabold text-indigo-800 shrink-0">🛬 回程 ' + escapeHtml(fmtShortDate(ib.date)) + '</span>' +
+            '<span class="font-bold text-slate-800 truncate">' + escapeHtml((ib.flightNo ? ib.flightNo.toUpperCase() + ' · ' : '') + ib.fromCode + ' ' + (ib.depTime || '') + ' → ' + ib.toCode + ' ' + (ib.arrTime || '') + (ib.overnight ? '(+1)' : '')) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function onFlightNoInput(which, val) {
+      var inferred = inferAirlineFromFlightNo(val);
+      if (!inferred) return;
+      var alEl = document.getElementById(which === 'out' ? 'fl-out-airline' : 'fl-in-airline');
+      if (alEl && (!alEl.value.trim() || alEl.dataset.autoFilled === '1')) {
+        alEl.value = inferred;
+        alEl.dataset.autoFilled = '1';
+      }
+    }
+
+    function mirrorReturnAirportsFromOutbound() {
+      var oFrom = document.getElementById('fl-out-from');
+      var oTo = document.getElementById('fl-out-to');
+      var iFrom = document.getElementById('fl-in-from');
+      var iTo = document.getElementById('fl-in-to');
+      if (oFrom && oTo && iFrom && iTo) {
+        iFrom.value = oTo.value;
+        iTo.value = oFrom.value;
+        showToast('🔁 回程機場已同步為 ' + iFrom.value + ' → ' + iTo.value);
+      }
+    }
+
+    function openFlightModal() {
+      var d = getDefaultFlightDraft();
+      var ob = d.outbound, ib = d.inbound;
+      var hasSaved = !!(appState.flightInfo && appState.flightInfo.outbound);
+      openModal(
+        '<div class="flex items-center justify-between mb-2.5">' +
+          '<h3 class="font-extrabold text-lg text-slate-900">✈️ 來回航班資訊＆自動加入行程</h3>' +
+          '<button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>' +
+        '</div>' +
+        '<p class="text-[11px] text-slate-500 mb-3 leading-relaxed">輸入去程與回程航班資訊與日期後，系統會自動把 <b>機場抵達／搭機返程</b> 行程卡加入對應天數（含報到提醒、航程時間與機場座標定位），重複編輯也會自動更新不重複！</p>' +
+        '<div class="space-y-3 text-xs">' +
+          // Outbound card
+          '<div class="bg-sky-50 border border-sky-200 rounded-2xl p-3 space-y-2">' +
+            '<div class="font-extrabold text-sky-900 flex items-center justify-between"><span>🛫 去程航班</span><span class="text-[10px] font-bold text-sky-700">自動排入去程日 #1</span></div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">去程日期</label><input id="fl-out-date" type="date" value="' + escapeHtml(ob.date || '') + '" class="w-full min-w-0 bg-white border border-sky-200 rounded-xl px-2 py-1.5 text-xs font-bold"></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">航班編號</label><input id="fl-out-no" type="text" value="' + escapeHtml(ob.flightNo || '') + '" oninput="onFlightNoInput(\'out\', this.value)" placeholder="如 BR198 / MU5008" class="w-full min-w-0 bg-white border border-sky-200 rounded-xl px-2.5 py-1.5 text-xs font-bold uppercase"></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">出發機場</label><select id="fl-out-from" class="w-full min-w-0 bg-white border border-sky-200 rounded-xl px-2 py-1.5 text-xs font-bold">' + buildAirportSelectOptions(ob.fromCode) + '</select></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">抵達機場</label><select id="fl-out-to" class="w-full min-w-0 bg-white border border-sky-200 rounded-xl px-2 py-1.5 text-xs font-bold">' + buildAirportSelectOptions(ob.toCode) + '</select></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">起飛時間（當地）</label><input id="fl-out-dep" type="time" value="' + escapeHtml(ob.depTime || '09:00') + '" class="w-full min-w-0 bg-white border border-sky-200 rounded-xl px-2 py-1.5 text-xs font-bold"></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">抵達時間（當地）</label><input id="fl-out-arr" type="time" value="' + escapeHtml(ob.arrTime || '13:00') + '" class="w-full min-w-0 bg-white border border-sky-200 rounded-xl px-2 py-1.5 text-xs font-bold"></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">航空公司（選填）</label><input id="fl-out-airline" type="text" value="' + escapeHtml(ob.airline || '') + '" oninput="this.dataset.autoFilled=\'0\'" placeholder="輸入班號自動帶入" class="w-full min-w-0 bg-white border border-sky-200 rounded-xl px-2.5 py-1.5 text-xs"></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">航廈／備註（選填）</label><input id="fl-out-term" type="text" value="' + escapeHtml(ob.terminal || '') + '" placeholder="如 T2、訂位代號、23kg" class="w-full min-w-0 bg-white border border-sky-200 rounded-xl px-2.5 py-1.5 text-xs"></div>' +
+            '</div>' +
+            '<label class="inline-flex items-center gap-1.5 text-[11px] text-sky-900 font-bold cursor-pointer"><input id="fl-out-overnight" type="checkbox"' + (ob.overnight ? ' checked' : '') + ' class="accent-sky-600"><span>跨夜紅眼航班（隔日 +1 天抵達）</span></label>' +
+          '</div>' +
+
+          // Inbound card
+          '<div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 space-y-2">' +
+            '<div class="font-extrabold text-indigo-900 flex items-center justify-between gap-2">' +
+              '<span>🛬 回程航班</span>' +
+              '<button type="button" onclick="mirrorReturnAirportsFromOutbound()" class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[10px] font-bold">🔁 同去程反轉機場</button>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">回程日期</label><input id="fl-in-date" type="date" value="' + escapeHtml(ib.date || '') + '" class="w-full min-w-0 bg-white border border-indigo-200 rounded-xl px-2 py-1.5 text-xs font-bold"></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">航班編號</label><input id="fl-in-no" type="text" value="' + escapeHtml(ib.flightNo || '') + '" oninput="onFlightNoInput(\'in\', this.value)" placeholder="如 BR197 / MU5007" class="w-full min-w-0 bg-white border border-indigo-200 rounded-xl px-2.5 py-1.5 text-xs font-bold uppercase"></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">回程出發機場</label><select id="fl-in-from" class="w-full min-w-0 bg-white border border-indigo-200 rounded-xl px-2 py-1.5 text-xs font-bold">' + buildAirportSelectOptions(ib.fromCode) + '</select></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">返抵機場</label><select id="fl-in-to" class="w-full min-w-0 bg-white border border-indigo-200 rounded-xl px-2 py-1.5 text-xs font-bold">' + buildAirportSelectOptions(ib.toCode) + '</select></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">起飛時間（當地）</label><input id="fl-in-dep" type="time" value="' + escapeHtml(ib.depTime || '15:00') + '" class="w-full min-w-0 bg-white border border-indigo-200 rounded-xl px-2 py-1.5 text-xs font-bold"></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">返抵時間（當地）</label><input id="fl-in-arr" type="time" value="' + escapeHtml(ib.arrTime || '18:00') + '" class="w-full min-w-0 bg-white border border-indigo-200 rounded-xl px-2 py-1.5 text-xs font-bold"></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">航空公司（選填）</label><input id="fl-in-airline" type="text" value="' + escapeHtml(ib.airline || '') + '" oninput="this.dataset.autoFilled=\'0\'" placeholder="輸入班號自動帶入" class="w-full min-w-0 bg-white border border-indigo-200 rounded-xl px-2.5 py-1.5 text-xs"></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">航廈／備註（選填）</label><input id="fl-in-term" type="text" value="' + escapeHtml(ib.terminal || '') + '" placeholder="如 T1、提早退稅" class="w-full min-w-0 bg-white border border-indigo-200 rounded-xl px-2.5 py-1.5 text-xs"></div>' +
+            '</div>' +
+            '<label class="inline-flex items-center gap-1.5 text-[11px] text-indigo-900 font-bold cursor-pointer"><input id="fl-in-overnight" type="checkbox"' + (ib.overnight ? ' checked' : '') + ' class="accent-indigo-600"><span>跨夜紅眼航班（隔日 +1 天返抵）</span></label>' +
+          '</div>' +
+
+          // Auto-insert options
+          '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-1.5 text-[11px] text-slate-700">' +
+            '<label class="flex items-start gap-2 cursor-pointer"><input id="fl-sync-dates" type="checkbox"' + (d.syncTripDates !== false ? ' checked' : '') + ' class="accent-teal-600 mt-0.5"><span><b>📅 同步旅遊起訖日期</b>為去程～回程航班日期（自動調整天數）</span></label>' +
+            '<label class="flex items-start gap-2 cursor-pointer"><input id="fl-replace-ph" type="checkbox"' + (d.replacePlaceholder !== false ? ' checked' : '') + ' class="accent-teal-600 mt-0.5"><span><b>♻️ 自動取代範本預設的機場佔位卡</b>（避免首日／末日重複）</span></label>' +
+            '<label class="flex items-start gap-2 cursor-pointer"><input id="fl-include-origin" type="checkbox"' + (d.includeOriginSpot ? ' checked' : '') + ' class="accent-teal-600 mt-0.5"><span><b>🗺️ 同時加入出發地機場起飛／返抵卡片</b>（可於地圖顯示跨國航線弧線）</span></label>' +
+          '</div>' +
+
+          '<div class="flex gap-2 pt-1">' +
+            (hasSaved ? '<button type="button" onclick="clearSavedFlightInfo()" class="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs shrink-0">🗑️ 清除</button>' : '') +
+            '<button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm shrink-0">取消</button>' +
+            '<button type="button" onclick="saveFlightInfoAndSyncSpots()" class="flex-1 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white font-extrabold text-sm shadow">✈️ 儲存並自動加入行程</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function clearSavedFlightInfo() {
+      appState.flightInfo = null;
+      appState.spots = (appState.spots || []).filter(function(sp) { return !sp.flightAuto; });
+      closeModal();
+      saveState(50);
+      renderAll();
+      showToast('已清除航班資訊與自動加入之航班景點');
+    }
+
+    function saveFlightInfoAndSyncSpots() {
+      var outDate = (document.getElementById('fl-out-date').value || '').trim();
+      var inDate = (document.getElementById('fl-in-date').value || '').trim();
+      if (!parseYMD(outDate) || !parseYMD(inDate)) {
+        showToast('請選擇有效的去程與回程日期');
+        return;
+      }
+      if (parseYMD(inDate) < parseYMD(outDate)) {
+        showToast('回程日期不可早於去程日期');
+        return;
+      }
+      var diffDays = Math.round((parseYMD(inDate) - parseYMD(outDate)) / 86400000) + 1;
+      if (diffDays > 30) {
+        showToast('單趟行程上限 30 天，請確認去程與回程日期');
+        return;
+      }
+
+      var ob = {
+        date: outDate,
+        flightNo: (document.getElementById('fl-out-no').value || '').trim().toUpperCase(),
+        airline: (document.getElementById('fl-out-airline').value || '').trim(),
+        fromCode: (document.getElementById('fl-out-from').value || 'TPE').toUpperCase(),
+        toCode: (document.getElementById('fl-out-to').value || 'NRT').toUpperCase(),
+        depTime: (document.getElementById('fl-out-dep').value || '09:00').trim(),
+        arrTime: (document.getElementById('fl-out-arr').value || '13:00').trim(),
+        overnight: !!(document.getElementById('fl-out-overnight') && document.getElementById('fl-out-overnight').checked),
+        terminal: (document.getElementById('fl-out-term').value || '').trim()
+      };
+      if (!ob.airline && ob.flightNo) ob.airline = inferAirlineFromFlightNo(ob.flightNo);
+
+      var ib = {
+        date: inDate,
+        flightNo: (document.getElementById('fl-in-no').value || '').trim().toUpperCase(),
+        airline: (document.getElementById('fl-in-airline').value || '').trim(),
+        fromCode: (document.getElementById('fl-in-from').value || ob.toCode).toUpperCase(),
+        toCode: (document.getElementById('fl-in-to').value || ob.fromCode).toUpperCase(),
+        depTime: (document.getElementById('fl-in-dep').value || '15:00').trim(),
+        arrTime: (document.getElementById('fl-in-arr').value || '18:00').trim(),
+        overnight: !!(document.getElementById('fl-in-overnight') && document.getElementById('fl-in-overnight').checked),
+        terminal: (document.getElementById('fl-in-term').value || '').trim()
+      };
+      if (!ib.airline && ib.flightNo) ib.airline = inferAirlineFromFlightNo(ib.flightNo);
+
+      var syncTripDates = !!(document.getElementById('fl-sync-dates') && document.getElementById('fl-sync-dates').checked);
+      var replacePlaceholder = !!(document.getElementById('fl-replace-ph') && document.getElementById('fl-replace-ph').checked);
+      var includeOriginSpot = !!(document.getElementById('fl-include-origin') && document.getElementById('fl-include-origin').checked);
+
+      appState.flightInfo = {
+        outbound: ob,
+        inbound: ib,
+        syncTripDates: syncTripDates,
+        replacePlaceholder: replacePlaceholder,
+        includeOriginSpot: includeOriginSpot
+      };
+
+      // 1. Sync trip start/end dates if enabled
+      var cfg = getTripConfig();
+      if (syncTripDates) {
+        var finalEnd = ib.overnight ? addDaysYMD(inDate, 1) : inDate;
+        var spanD = Math.round((parseYMD(finalEnd) - parseYMD(outDate)) / 86400000) + 1;
+        if (spanD > 30) finalEnd = inDate;
+        cfg.startDate = outDate;
+        cfg.endDate = finalEnd;
+        var newD = getTripDaysCount();
+        if (cfg.tripName) {
+          if (/\d+\s*日遊/.test(cfg.tripName)) cfg.tripName = cfg.tripName.replace(/\d+\s*日遊/, newD + ' 日遊');
+          else if (/\d+\s*日自由行/.test(cfg.tripName)) cfg.tripName = cfg.tripName.replace(/\d+\s*日自由行/, newD + ' 日自由行');
+        }
+        (appState.spots || []).forEach(function(sp) {
+          if (sp.day > newD) sp.day = newD;
+          if (sp.day < 1) sp.day = 1;
+        });
+      }
+
+      var totalD = getTripDaysCount();
+      var tripStartDt = parseYMD(cfg.startDate) || parseYMD(outDate);
+      var dateToDayIdx = function(ymd) {
+        var dt = parseYMD(ymd);
+        if (!dt || !tripStartDt) return 1;
+        var dIdx = Math.round((dt - tripStartDt) / 86400000) + 1;
+        return Math.max(1, Math.min(totalD, dIdx));
+      };
+
+      var outDepDay = dateToDayIdx(ob.date);
+      var outArrDay = ob.overnight ? Math.min(totalD, outDepDay + 1) : outDepDay;
+      var inDepDay = dateToDayIdx(ib.date);
+      var inArrDay = ib.overnight ? Math.min(totalD, inDepDay + 1) : inDepDay;
+
+      // 2. Remove previous auto-generated flight spots (idempotent) + optional generic template placeholders
+      var keptSpots = (appState.spots || []).filter(function(sp) {
+        if (sp.flightAuto) return false;
+        if (replacePlaceholder) {
+          var isGenFirst = (sp.day === outDepDay || sp.day === outArrDay) && sp.icon === '✈️' && /機場抵達|抵達 →/.test(sp.name || '');
+          var isGenLast = (sp.day === inDepDay || sp.day === inArrDay) && sp.icon === '✈️' && /前往機場返程|搭機返程|→\s*返程|前往.*機場/.test(sp.name || '');
+          if (isGenFirst || isGenLast) return false;
+        }
+        return true;
+      });
+
+      var obFromAp = getAirportByCode(ob.fromCode) || { code: ob.fromCode, name: ob.fromCode + ' 機場', lat: 25.0777, lng: 121.2328, tz: 8, country: 'TW' };
+      var obToAp = getAirportByCode(ob.toCode) || { code: ob.toCode, name: ob.toCode + ' 機場', lat: getDestinationBoundsOrCenter().center[0], lng: getDestinationBoundsOrCenter().center[1], tz: getActiveCountry().tz || 8, country: getActiveCountry().code };
+      var ibFromAp = getAirportByCode(ib.fromCode) || obToAp;
+      var ibToAp = getAirportByCode(ib.toCode) || obFromAp;
+
+      var obIsIntl = obFromAp.country !== obToAp.country;
+      var ibIsIntl = ibFromAp.country !== ibToAp.country;
+      var obDur = formatFlightDurationText(obFromAp, obToAp, ob.depTime, ob.arrTime, ob.overnight);
+      var ibDur = formatFlightDurationText(ibFromAp, ibToAp, ib.depTime, ib.arrTime, ib.overnight);
+      var obTag = [ob.airline, ob.flightNo].filter(Boolean).join(' ');
+      var ibTag = [ib.airline, ib.flightNo].filter(Boolean).join(' ');
+      var obCheckin = computeCheckinTimeText(ob.depTime, obIsIntl);
+      var ibCheckin = computeCheckinTimeText(ib.depTime, ibIsIntl);
+
+      var obNoteLines = [
+        '🛫 去程日期：' + ob.date + (obTag ? (' · ' + obTag) : ''),
+        '✈️ 航段：' + obFromAp.name + ' (' + ob.depTime + ') → ' + obToAp.name + ' (' + ob.arrTime + (ob.overnight ? ' +1天' : '') + ')' + (obDur ? ('，航程約 ' + obDur) : ''),
+        '⏰ 建議 ' + obCheckin + ' 前至出發機場辦理報到與託運'
+      ];
+      if (ob.terminal) obNoteLines.push('📝 航廈／備註：' + ob.terminal);
+
+      var ibNoteLines = [
+        '🛬 回程日期：' + ib.date + (ibTag ? (' · ' + ibTag) : ''),
+        '✈️ 航段：' + ibFromAp.name + ' (' + ib.depTime + ') → ' + ibToAp.name + ' (' + ib.arrTime + (ib.overnight ? ' +1天' : '') + ')' + (ibDur ? ('，航程約 ' + ibDur) : ''),
+        '⏰ 建議 ' + ibCheckin + ' 前抵達 ' + ibFromAp.name + ' 辦理退稅、報到與安檢'
+      ];
+      if (ib.terminal) ibNoteLines.push('📝 航廈／備註：' + ib.terminal);
+
+      var nowTs = Date.now();
+      var obPreSpots = [];
+      if (includeOriginSpot) {
+        obPreSpots.push({
+          id: 'sp-fl-ob-dep-' + nowTs,
+          flightAuto: true,
+          flightRole: 'outbound_dep',
+          day: outDepDay,
+          name: '去程起飛：' + obFromAp.name + (ob.flightNo ? ('（' + ob.flightNo + '）') : ''),
+          lat: obFromAp.lat,
+          lng: obFromAp.lng,
+          time: ob.depTime + ' 起飛',
+          status: '已確認',
+          category: '機場',
+          icon: '🛫',
+          transit: '建議 ' + obCheckin + ' 前抵達報到 · 飛往 ' + ob.toCode,
+          notes: obNoteLines.join('\n'),
+          nearbyFood: [],
+          nearbySpots: []
+        });
+      }
+      var obArrSpot = {
+        id: 'sp-fl-ob-arr-' + (nowTs + 1),
+        flightAuto: true,
+        flightRole: 'outbound_arr',
+        day: outArrDay,
+        name: '抵達 ' + obToAp.name + (obTag ? ('（' + obTag + '）') : ''),
+        lat: obToAp.lat,
+        lng: obToAp.lng,
+        time: ob.depTime + ' → ' + ob.arrTime + (ob.overnight ? '(+1)' : '') + ' 抵達',
+        status: '已確認',
+        category: '機場',
+        icon: '🛬',
+        transit: ob.fromCode + ' → ' + ob.toCode + (ob.flightNo ? (' ' + ob.flightNo) : '') + (obDur ? (' · 約 ' + obDur) : ''),
+        notes: obNoteLines.join('\n'),
+        nearbyFood: [],
+        nearbySpots: []
+      };
+
+      var ibDepSpot = {
+        id: 'sp-fl-ib-dep-' + (nowTs + 2),
+        flightAuto: true,
+        flightRole: 'inbound_dep',
+        day: inDepDay,
+        name: ibFromAp.name + ' 搭機返程' + (ibTag ? ('（' + ibTag + '）') : ''),
+        lat: ibFromAp.lat,
+        lng: ibFromAp.lng,
+        time: ib.depTime + ' 起飛 → ' + ib.arrTime + (ib.overnight ? '(+1)' : ''),
+        status: '已確認',
+        category: '機場',
+        icon: '🛫',
+        transit: '建議 ' + ibCheckin + ' 前抵達報到 · ' + ib.fromCode + ' → ' + ib.toCode + (ibDur ? (' · 約 ' + ibDur) : ''),
+        notes: ibNoteLines.join('\n'),
+        nearbyFood: [],
+        nearbySpots: []
+      };
+      var ibPostSpots = [ibDepSpot];
+      if (includeOriginSpot) {
+        ibPostSpots.push({
+          id: 'sp-fl-ib-arr-' + (nowTs + 3),
+          flightAuto: true,
+          flightRole: 'inbound_arr',
+          day: inArrDay,
+          name: '平安返抵：' + ibToAp.name + (ib.flightNo ? ('（' + ib.flightNo + '）') : ''),
+          lat: ibToAp.lat,
+          lng: ibToAp.lng,
+          time: ib.arrTime + (ib.overnight ? '(+1)' : '') + ' 抵達',
+          status: '已確認',
+          category: '機場',
+          icon: '🛬',
+          transit: ib.fromCode + ' → ' + ib.toCode + (ib.flightNo ? (' ' + ib.flightNo) : '') + ' 返抵國門',
+          notes: ibNoteLines.join('\n'),
+          nearbyFood: [],
+          nearbySpots: []
+        });
+      }
+
+      // 3. Insert outbound at the start of its day(s) and inbound at the end of its day(s)
+      var finalSpots = [];
+      for (var d = 1; d <= totalD; d++) {
+        obPreSpots.forEach(function(s) { if (s.day === d) finalSpots.push(s); });
+        if (obArrSpot.day === d) finalSpots.push(obArrSpot);
+        keptSpots.forEach(function(s) { if (s.day === d) finalSpots.push(s); });
+        ibPostSpots.forEach(function(s) { if (s.day === d) finalSpots.push(s); });
+      }
+      appState.spots = finalSpots;
+
+      closeModal();
+      saveState(50);
+      renderAll();
+      showToast('✈️ 已儲存來回航班並自動排入行程（D' + outArrDay + ' 去程／D' + inDepDay + ' 回程）！');
     }
 
     // =========================================================================
@@ -3720,6 +4230,7 @@
       var starter = buildStarterDataForDestination(cfg.countryCode, cfg.regionIds, defDays);
       return {
         tripConfig: cfg,
+        flightInfo: (raw && raw.flightInfo && typeof raw.flightInfo === 'object') ? raw.flightInfo : ((fb && fb.flightInfo) ? fb.flightInfo : null),
         spots: (raw && Array.isArray(raw.spots)) ? raw.spots : (Array.isArray(fb.spots) ? fb.spots : starter.spots),
         checklist: (raw && Array.isArray(raw.checklist)) ? raw.checklist : (Array.isArray(fb.checklist) ? fb.checklist : starter.checklist),
         shopping: (raw && Array.isArray(raw.shopping)) ? raw.shopping : (Array.isArray(fb.shopping) ? fb.shopping : starter.shopping),
@@ -4157,6 +4668,7 @@
       var docRef = getSyncDocRef(uiState.roomId);
       var payload = JSON.parse(JSON.stringify({
         tripConfig: getTripConfig(),
+        flightInfo: appState.flightInfo || null,
         spots: appState.spots,
         checklist: appState.checklist,
         shopping: appState.shopping || [],
@@ -5929,8 +6441,9 @@
         '</div>' +
         '<span class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-[11px] font-extrabold shrink-0">🌍 國家/日期</span>' +
       '</div>';
+      var flightCard = renderFlightSummaryCardHtml();
       var fxCard = renderCurrencyConverterHtml();
-      var pills = tripBar + fxCard + '<div class="sticky top-0 bg-slate-50/95 backdrop-blur py-1 z-10 space-y-2">' +
+      var pills = tripBar + flightCard + fxCard + '<div class="sticky top-0 bg-slate-50/95 backdrop-blur py-1 z-10 space-y-2">' +
         '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">' +
           '<button onclick="setDayFilter(\'all\')" class="px-3 py-1.5 text-xs rounded-full font-bold whitespace-nowrap ' + (uiState.dayFilter === 'all' ? 'bg-brand-navy text-white shadow' : 'bg-white text-slate-600 border border-slate-200') + '">全部 (' + appState.spots.length + ')</button>' +
           Object.keys(dm).map(function(k) {
