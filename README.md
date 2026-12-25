@@ -17,7 +17,7 @@
 - 景點間多交通工具時間試算（OSRM 實測道路、路況順暢/一般/尖峰、自訂出發時間、捷運/鐵道轉乘、跨國機場航線弧線與時差換算）
 - 探索推薦單獨顯示圖層與自訂景點收藏（支援 Google Maps 連結貼上與系統分享匯入）
 - 待辦清單、旅伴討論區（文字、YouTube 預覽、照片、語音錄音 WAV、檔案附件）、購買清單、行前必備清單
-- Firebase Firestore 即時跨手機同步與房間一鍵分享
+- Firebase Firestore 即時跨手機／跨裝置雲端同步與房間一鍵分享（支援自動沿用同網域曼谷北碧 App 之 Firebase 設定並自動隔離資料、內建 4 步驟設定教學與一鍵複製 Firestore 規則）
 - Google Drive 隨手拍自動分類上傳（`photo_uploader.gs`）
 - 單一離線 HTML / 線上版 HTML / JSON 匯出與匯入
 
