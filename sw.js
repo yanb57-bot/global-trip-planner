@@ -1,5 +1,5 @@
-/* 全球旅遊互動行程規劃地圖 — Service Worker (v1.3.9) */
-const APP_CACHE = 'global-trip-app-v13';
+/* 全球旅遊互動行程規劃地圖 — Service Worker (v1.3.10) */
+const APP_CACHE = 'global-trip-app-v14';
 const CDN_CACHE = 'global-trip-cdn-v1';
 const TILE_CACHE = 'global-trip-tiles-v1';
 const MAX_TILES = 400;

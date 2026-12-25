@@ -7778,9 +7778,12 @@
           '<p class="text-xs text-slate-600 mt-1 leading-relaxed">✨ ' + escapeHtml(p.highlight) + '</p>' +
           (p.hours ? '<p class="text-[11px] text-slate-500 mt-1">🕒 ' + escapeHtml(p.hours) + '</p>' : '') +
           '<p class="text-[11px] text-slate-500 mt-0.5">🚆 ' + escapeHtml(p.transit) + '</p>' +
-          '<div class="flex gap-2 mt-2.5">' +
-            '<button onclick="focusSoloCategory(\'' + cat + '\',{keepActive:true,skipFit:true,silent:true});flyToCoords(' + p.lat + ',' + p.lng + ',15);openDetailPanel(\'place\',\'' + escapeJsStr(p.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-800">🗺️ 地圖</button>' +
-            '<button onclick="openAddPlaceModal(\'' + escapeJsStr(p.id) + '\')" class="flex-1 py-1.5 rounded-xl bg-brand text-white text-xs font-bold">＋ 加入行程</button>' +
+          '<div class="flex gap-1.5 mt-2.5">' +
+            '<button onclick="focusSoloCategory(\'' + cat + '\',{keepActive:true,skipFit:true,silent:true});flyToCoords(' + p.lat + ',' + p.lng + ',15);openDetailPanel(\'place\',\'' + escapeJsStr(p.id) + '\');" class="flex-1 py-1.5 px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-800 whitespace-nowrap">🗺️ 地圖</button>' +
+            (isRecommendedInCustom('place', p)
+              ? '<button onclick="addRecommendedToCustomPlace(\'place\',\'' + escapeJsStr(p.id) + '\')" class="flex-1 py-1.5 px-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-extrabold whitespace-nowrap">✓ 已收自訂</button>'
+              : '<button onclick="addRecommendedToCustomPlace(\'place\',\'' + escapeJsStr(p.id) + '\')" class="flex-1 py-1.5 px-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold whitespace-nowrap">📌 加自訂</button>') +
+            '<button onclick="openAddPlaceModal(\'' + escapeJsStr(p.id) + '\')" class="flex-1 py-1.5 px-1.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-[11px] font-bold whitespace-nowrap">＋ 加行程</button>' +
           '</div></div>';
       }).join('') : emptyCard) + '</div>';
     }
@@ -7889,9 +7892,12 @@
           '<h4 class="font-bold text-sm mt-1 text-slate-900">' + escapeHtml(f.name) + '</h4>' +
           '<p class="text-xs text-slate-600 mt-1">🍽️ ' + escapeHtml(f.dish) + '</p>' +
           '<p class="text-xs text-slate-500">🚆 ' + escapeHtml(f.transit) + '</p>' +
-          '<div class="flex gap-2 mt-2.5">' +
-            '<button onclick="focusSoloCategory(\'food\',{keepActive:true,skipFit:true,silent:true});flyToCoords(' + f.lat + ',' + f.lng + ',15);openDetailPanel(\'food\',\'' + escapeJsStr(f.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">🗺️ 地圖</button>' +
-            '<button onclick="openAddFoodModal(\'' + escapeJsStr(f.id) + '\')" class="flex-1 py-1.5 rounded-xl bg-brand text-white text-xs font-bold">＋ 加入</button>' +
+          '<div class="flex gap-1.5 mt-2.5">' +
+            '<button onclick="focusSoloCategory(\'food\',{keepActive:true,skipFit:true,silent:true});flyToCoords(' + f.lat + ',' + f.lng + ',15);openDetailPanel(\'food\',\'' + escapeJsStr(f.id) + '\');" class="flex-1 py-1.5 px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-800 whitespace-nowrap">🗺️ 地圖</button>' +
+            (isRecommendedInCustom('food', f)
+              ? '<button onclick="addRecommendedToCustomPlace(\'food\',\'' + escapeJsStr(f.id) + '\')" class="flex-1 py-1.5 px-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-extrabold whitespace-nowrap">✓ 已收自訂</button>'
+              : '<button onclick="addRecommendedToCustomPlace(\'food\',\'' + escapeJsStr(f.id) + '\')" class="flex-1 py-1.5 px-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold whitespace-nowrap">📌 加自訂</button>') +
+            '<button onclick="openAddFoodModal(\'' + escapeJsStr(f.id) + '\')" class="flex-1 py-1.5 px-1.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-[11px] font-bold whitespace-nowrap">＋ 加行程</button>' +
           '</div></div>';
       }).join('') : emptyFood) + '</div>';
     }
@@ -7907,8 +7913,13 @@
           '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="px-2 py-0.5 rounded text-xs font-extrabold text-white" style="background:' + st.color + '">' + escapeHtml(st.code) + '</span><span class="font-bold text-sm truncate">' + escapeHtml(st.name) + '</span></div><span class="text-[11px] text-slate-400">' + escapeHtml(st.line) + '</span></div>' +
           '<p class="text-xs text-slate-600 mt-1.5"><b>周邊：</b>' + escapeHtml(st.spots) + '</p>' +
           '<p class="text-xs text-teal-700 bg-teal-50 p-2 rounded-lg mt-1.5">💡 ' + escapeHtml(st.tip) + '</p>' +
-          '<div class="flex gap-2 mt-2"><button onclick="exitSoloCategory(true);flyToCoords(' + st.lat + ',' + st.lng + ',15);openDetailPanel(\'transit\',\'' + escapeJsStr(st.id) + '\');" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">📍 定位</button>' +
-          '<a href="' + getGoogleMapsUrl(st.name + ' ' + ac.enName, st.lat, st.lng) + '" target="_blank" rel="noopener noreferrer" class="flex-1 py-1.5 rounded-xl bg-brand/10 text-brand text-xs font-bold text-center">🧭 導航</a></div></div>';
+          '<div class="flex gap-1.5 mt-2">' +
+            '<button onclick="exitSoloCategory(true);flyToCoords(' + st.lat + ',' + st.lng + ',15);openDetailPanel(\'transit\',\'' + escapeJsStr(st.id) + '\');" class="flex-1 py-1.5 px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-800 whitespace-nowrap">📍 定位</button>' +
+            (isRecommendedInCustom('transit', st)
+              ? '<button onclick="addRecommendedToCustomPlace(\'transit\',\'' + escapeJsStr(st.id) + '\')" class="flex-1 py-1.5 px-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-extrabold whitespace-nowrap">✓ 已收自訂</button>'
+              : '<button onclick="addRecommendedToCustomPlace(\'transit\',\'' + escapeJsStr(st.id) + '\')" class="flex-1 py-1.5 px-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold whitespace-nowrap">📌 加自訂</button>') +
+            '<a href="' + getGoogleMapsUrl(st.name + ' ' + ac.enName, st.lat, st.lng) + '" target="_blank" rel="noopener noreferrer" class="flex-1 py-1.5 px-1.5 rounded-xl bg-brand/10 hover:bg-brand/20 text-brand text-[11px] font-bold text-center whitespace-nowrap">🧭 導航</a>' +
+          '</div></div>';
       }).join('') + '</div>';
     }
 
@@ -8432,7 +8443,12 @@
             '<a href="' + getGoogleSearchUrl(f.name) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-slate-100 text-slate-800 font-bold text-xs text-center">🖼️ 照片評論</a>' +
           '</div>' +
           '<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm space-y-1"><div><b>必點：</b>' + escapeHtml(f.dish) + '</div><div><b>交通：</b>' + escapeHtml(f.transit) + '</div></div>' +
-          '<button onclick="openAddFoodModal(\'' + escapeJsStr(f.id) + '\')" class="w-full touch-btn rounded-xl bg-amber-500 text-white font-extrabold text-sm">＋ 一鍵加入行程</button></div>';
+          '<div class="grid grid-cols-2 gap-2">' +
+            (isRecommendedInCustom('food', f)
+              ? '<button onclick="addRecommendedToCustomPlace(\'food\',\'' + escapeJsStr(f.id) + '\')" class="touch-btn rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-xs">✓ 已在自訂景點</button>'
+              : '<button onclick="addRecommendedToCustomPlace(\'food\',\'' + escapeJsStr(f.id) + '\')" class="touch-btn rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">📌 先加自訂景點</button>') +
+            '<button onclick="openAddFoodModal(\'' + escapeJsStr(f.id) + '\')" class="touch-btn rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs">＋ 直接加入行程</button>' +
+          '</div></div>';
       }
       if (type === 'place') {
         var p = getActivePlaceList().find(function(x) { return x.id === id; });
@@ -8452,7 +8468,12 @@
             (p.hours ? '<div><b>🕒 營業時間：</b>' + escapeHtml(p.hours) + '</div>' : '') +
             '<div><b>🚆 交通方式：</b>' + escapeHtml(p.transit) + '</div>' +
           '</div>' +
-          '<button onclick="openAddPlaceModal(\'' + escapeJsStr(p.id) + '\')" class="w-full touch-btn rounded-xl ' + pm.btnCls + ' font-extrabold text-sm">＋ 一鍵加入行程</button></div>';
+          '<div class="grid grid-cols-2 gap-2">' +
+            (isRecommendedInCustom('place', p)
+              ? '<button onclick="addRecommendedToCustomPlace(\'place\',\'' + escapeJsStr(p.id) + '\')" class="touch-btn rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-xs">✓ 已在自訂景點</button>'
+              : '<button onclick="addRecommendedToCustomPlace(\'place\',\'' + escapeJsStr(p.id) + '\')" class="touch-btn rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">📌 先加自訂景點</button>') +
+            '<button onclick="openAddPlaceModal(\'' + escapeJsStr(p.id) + '\')" class="touch-btn rounded-xl ' + pm.btnCls + ' font-extrabold text-xs">＋ 直接加入行程</button>' +
+          '</div></div>';
       }
       if (type === 'custom') {
         var cp = (appState.customPlaces || []).find(function(x) { return x.id === id; });
@@ -8491,7 +8512,13 @@
         var st = getActiveTransitGuide().find(function(x) { return x.id === id; });
         if (!st) return '';
         return '<div class="p-4 space-y-3"><div class="flex justify-between items-start"><div><span class="px-2 py-0.5 rounded text-xs font-extrabold text-white" style="background:' + st.color + '">' + escapeHtml(st.code + ' · ' + st.line) + '</span><h2 class="font-extrabold text-lg mt-1">' + escapeHtml(st.name) + '</h2></div><button onclick="closeDetailPanel()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button></div>' +
-          '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm space-y-1.5"><div><b>周邊：</b>' + escapeHtml(st.spots) + '</div><div><b>美食：</b>' + escapeHtml(st.food) + '</div><div class="text-teal-700 bg-teal-50 p-2 rounded-lg">💡 ' + escapeHtml(st.tip) + '</div></div></div>';
+          '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm space-y-1.5"><div><b>周邊：</b>' + escapeHtml(st.spots) + '</div><div><b>美食：</b>' + escapeHtml(st.food) + '</div><div class="text-teal-700 bg-teal-50 p-2 rounded-lg">💡 ' + escapeHtml(st.tip) + '</div></div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<a href="' + getGoogleMapsUrl(st.name + ' ' + getActiveCountry().enName, st.lat, st.lng) + '" target="_blank" rel="noopener noreferrer" class="touch-btn rounded-xl bg-brand text-white font-bold text-xs text-center">🧭 Google 導航</a>' +
+            (isRecommendedInCustom('transit', st)
+              ? '<button onclick="addRecommendedToCustomPlace(\'transit\',\'' + escapeJsStr(st.id) + '\')" class="touch-btn rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-xs">✓ 已在自訂景點</button>'
+              : '<button onclick="addRecommendedToCustomPlace(\'transit\',\'' + escapeJsStr(st.id) + '\')" class="touch-btn rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">📌 加入自訂景點</button>') +
+          '</div></div>';
       }
       return '';
     }
@@ -8529,6 +8556,96 @@
       appState.spots = appState.spots.filter(function(s) { return s.id !== id; });
       closeDetailPanel(); saveState(); renderAll(); showToast('已移除景點');
     }
+    function findCustomPlaceForRecommended(kind, item) {
+      if (!item || !Array.isArray(appState.customPlaces)) return null;
+      var ref = kind + ':' + String(item.id || '');
+      var nm = String(item.name || '').trim().toLowerCase();
+      for (var i = 0; i < appState.customPlaces.length; i++) {
+        var cp = appState.customPlaces[i];
+        if (!cp) continue;
+        if (cp.sourceRef && cp.sourceRef === ref) return cp;
+        if (nm && String(cp.name || '').trim().toLowerCase() === nm) {
+          if (typeof cp.lat === 'number' && typeof cp.lng === 'number' && typeof item.lat === 'number' && typeof item.lng === 'number') {
+            if (haversineKm(cp.lat, cp.lng, item.lat, item.lng) <= 0.25) return cp;
+          } else {
+            return cp;
+          }
+        }
+      }
+      return null;
+    }
+    function isRecommendedInCustom(kind, item) {
+      return !!findCustomPlaceForRecommended(kind, item);
+    }
+    function addRecommendedToCustomPlace(kind, id) {
+      var item = null, icon = '📌', badge = '自訂景點', noteParts = [], area = '';
+      if (kind === 'place') {
+        item = getActivePlaceList().find(function(x) { return x.id === id; });
+        if (!item) return;
+        var pm = RECOMMEND_CATEGORIES[item.cat] || RECOMMEND_CATEGORIES.attraction;
+        icon = pm.icon || '📌';
+        badge = pm.label || '推薦景點';
+        if (item.badge) noteParts.push(item.badge);
+        if (item.highlight) noteParts.push(item.highlight);
+        if (item.hours) noteParts.push('營業：' + item.hours);
+        if (item.transit) noteParts.push('交通：' + item.transit);
+        area = item.area || inferActiveArea(item.lat, item.lng);
+      } else if (kind === 'food') {
+        item = getActiveFoodList().find(function(x) { return x.id === id; });
+        if (!item) return;
+        icon = '🍜';
+        badge = item.badge || '美食名店';
+        if (item.price) noteParts.push(item.price);
+        if (item.dish) noteParts.push('必點：' + item.dish);
+        if (item.transit) noteParts.push('交通：' + item.transit);
+        area = item.area || inferActiveArea(item.lat, item.lng);
+      } else if (kind === 'transit') {
+        item = getActiveTransitGuide().find(function(x) { return x.id === id; });
+        if (!item) return;
+        icon = '🚇';
+        badge = (item.code ? (item.code + ' ') : '') + (item.line || '交通站點');
+        if (item.spots) noteParts.push('周邊：' + item.spots);
+        if (item.food) noteParts.push('美食：' + item.food);
+        if (item.tip) noteParts.push('提示：' + item.tip);
+        area = inferActiveArea(item.lat, item.lng);
+      } else {
+        return;
+      }
+
+      if (!Array.isArray(appState.customPlaces)) appState.customPlaces = [];
+      var existing = findCustomPlaceForRecommended(kind, item);
+      if (existing) {
+        showToast('📌 「' + item.name + '」已在自訂景點清單中，可至「📌 自訂景點」審查加入行程');
+        return;
+      }
+
+      var mobEl = document.getElementById('mobile-page-container');
+      var pcEl = document.getElementById('pc-sidebar-body');
+      var prevMobScroll = mobEl ? mobEl.scrollTop : 0;
+      var prevPcScroll = pcEl ? pcEl.scrollTop : 0;
+
+      appState.customPlaces.unshift({
+        id: 'cp-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        sourceRef: kind + ':' + String(item.id || ''),
+        name: item.name,
+        icon: icon,
+        badge: badge,
+        url: '',
+        note: noteParts.join(' · '),
+        lat: (typeof item.lat === 'number' && !isNaN(item.lat)) ? item.lat : null,
+        lng: (typeof item.lng === 'number' && !isNaN(item.lng)) ? item.lng : null,
+        area: area,
+        author: uiState.myName || '旅伴',
+        createdAt: Date.now()
+      });
+
+      saveState(50);
+      renderAll();
+      if (mobEl && prevMobScroll > 0) mobEl.scrollTop = prevMobScroll;
+      if (pcEl && prevPcScroll > 0) pcEl.scrollTop = prevPcScroll;
+      showToast('📌 已加入「' + item.name + '」至自訂景點（共 ' + appState.customPlaces.length + ' 筆待審查）！');
+    }
+
     function openAddFoodModal(foodId) {
       var f = getActiveFoodList().find(function(x) { return x.id === foodId; });
       if (!f) return;
