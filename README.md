@@ -19,10 +19,12 @@
 - 景點間多交通工具時間試算（OSRM 實測道路、路況順暢/一般/尖峰、自訂出發時間、捷運/鐵道轉乘、跨國機場航線弧線與時差換算）
 - 探索推薦單獨顯示圖層與自訂景點收藏（支援 Google Maps 連結貼上與系統分享匯入）
 - 待辦清單、旅伴討論區（文字、YouTube 預覽、照片、語音錄音 WAV、檔案附件）、購買清單、行前必備清單
-- Firebase Firestore 即時跨手機／跨裝置雲端同步與房間一鍵分享（支援自動沿用同網域曼谷北碧 App 之 Firebase 設定並自動隔離資料、內建 4 步驟設定教學與一鍵複製 Firestore 規則）
+- Firebase Firestore 即時跨手機／跨裝置雲端同步與**旅伴一鍵全套設定分享連結**（自動打包房間代碼＋雲端同步＋Google 雲端照片設定；支援 iPhone/iPad Safari 加入主畫面完整保留設定、LINE 內建瀏覽器偵測提醒、以及已安裝 App 內貼上連結一鍵匯入；亦支援自動沿用同網域曼谷北碧 App 之 Firebase 設定並獨立隔離資料）
 - Google Drive 隨手拍自動分類上傳（`photo_uploader.gs`）
 - 單一離線 HTML / 線上版 HTML / JSON 匯出與匯入
 
-## 手機安裝方式（PWA）
-- **Android**：以 **Chrome** 開啟部署網址 → 點擊「安裝」橫幅，或右上角選單 `⋮` →「安裝應用程式」。
-- **iOS (iPhone / iPad)**：務必使用 **Safari** 開啟部署網址 → 點擊底部「分享」按鈕 →「加入主畫面」→「新增」。
+## 各系統安裝方式（PWA）
+- **Android（Chrome）**：以 **Chrome** 開啟網址 → 點擊「安裝」橫幅，或右上角選單 `⋮` →「安裝應用程式」。
+- **iPhone / iPad（Safari）**：務必使用 **Safari** 開啟網址（勿留在 LINE 內建瀏覽器）→ 點「分享」按鈕 →「加入主畫面」→「新增」。
+- **Windows / macOS（Chrome / Edge）**：點網址列最右側「安裝」圖示即可建立獨立視窗桌面 App。
+- **macOS（Safari）**：上方選單列點 **檔案 →「加到 Dock…」** 即可建立獨立桌面 App。

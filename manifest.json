@@ -10,7 +10,7 @@
     "standalone",
     "minimal-ui"
   ],
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "lang": "zh-Hant",
   "dir": "ltr",
   "theme_color": "#0f172a",

@@ -74,6 +74,10 @@
     body.mode-mobile input[type="search"],
     body.mode-mobile input[type="time"],
     body.mode-mobile input[type="date"],
+    body.mode-mobile input[type="number"],
+    body.mode-mobile input[type="email"],
+    body.mode-mobile input[type="tel"],
+    body.mode-mobile input[type="datetime-local"],
     body.mode-mobile input[type="password"],
     body.mode-mobile input[type="url"],
     body.mode-mobile select,
@@ -176,7 +180,7 @@
     <div id="pwa-banner-slot" class="shrink-0 z-30"></div>
 
     <main id="main-workspace" class="flex-1 relative overflow-hidden flex min-h-0">
-      <aside id="pc-left-sidebar" class="hidden w-[395px] shrink-0 bg-white border-r border-slate-200 flex-col h-full z-20 shadow-sm">
+      <aside id="pc-left-sidebar" class="hidden w-[320px] lg:w-[395px] shrink-0 bg-white border-r border-slate-200 flex-col h-full z-20 shadow-sm">
         <div class="grid grid-cols-4 border-b border-slate-200 bg-slate-50 text-xs font-bold shrink-0 no-select">
           <button onclick="setPcTab('itinerary')" id="pc-tab-itinerary" class="py-3 text-center border-b-2 border-brand text-brand bg-white">🗓️ 行程</button>
           <button onclick="setPcTab('explore')" id="pc-tab-explore" class="py-3 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">✨ 探索推薦</button>
@@ -216,7 +220,7 @@
         </div>
 
         <!-- PC Map Top-Left Solo Recommendation Category Bar -->
-        <div id="pc-solo-bar" class="hidden absolute top-3 left-3 right-[325px] z-[450] flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 no-select">
+        <div id="pc-solo-bar" class="hidden absolute top-14 xl:top-3 left-3 right-3 xl:right-[325px] z-[450] flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 no-select">
           <button onclick="exitSoloCategory()" id="pc-solo-trip" class="px-3 py-1.5 rounded-full bg-brand-navy text-white shadow text-xs font-bold whitespace-nowrap">🗺️ 行程</button>
           <button onclick="focusSoloCategory('mall')" id="pc-solo-mall" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🛍️ 商場百貨</button>
           <button onclick="focusSoloCategory('market')" id="pc-solo-market" class="px-3 py-1.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 shadow-sm text-xs font-bold whitespace-nowrap">🏮 市場夜市</button>
@@ -5429,15 +5433,41 @@
       safeSet(TRAVEL_PREF_KEY, JSON.stringify({ traffic: travelState.traffic, departTimes: travelState.departTimes, expandAll: travelState.expandAll }));
     }
 
+    function isStandalone() {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    }
+    function isInAppBrowser() {
+      var ua = window.navigator.userAgent || '';
+      return /Line\/|FBAN|FBAV|Instagram|MicroMessenger|Messenger|Twitter/i.test(ua);
+    }
+    function isIosDevice() {
+      var ua = window.navigator.userAgent || '';
+      return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    function isIosSafari() {
+      var ua = window.navigator.userAgent || '';
+      var isWebkit = /WebKit/.test(ua);
+      var isOther = /CriOS|FxiOS|OPiOS|EdgiOS|Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua);
+      return isIosDevice() && isWebkit && !isOther;
+    }
+    function isMacSafari() {
+      var ua = window.navigator.userAgent || '';
+      return /Macintosh/.test(ua) && !isIosDevice() && /Safari\//.test(ua) && !/Chrome\/|CriOS|Edg\/|Firefox\/|OPR\//i.test(ua);
+    }
+
     var pRoom = getParam('room');
     var pCfg = getParam('cfg');
     var photoCfgJustImported = false;
-    if (pRoom) safeSet(ROOM_KEY, pRoom.trim());
+    var fbCfgJustImported = false;
+    var hasCompanionSetupParams = false;
+    if (pRoom) { safeSet(ROOM_KEY, pRoom.trim()); hasCompanionSetupParams = true; }
     if (pCfg) {
       try {
         var decodedCfg = JSON.parse(decodeURIComponent(escape(atob(pCfg))));
         if (decodedCfg && decodedCfg.apiKey && decodedCfg.projectId) {
           safeSet(FB_CONFIG_KEY, JSON.stringify(decodedCfg));
+          fbCfgJustImported = true;
+          hasCompanionSetupParams = true;
         }
       } catch (e) {}
     }
@@ -5453,22 +5483,21 @@
             maxSize: Number(decodedPhoto.maxSize || 1600)
           }));
           photoCfgJustImported = true;
+          hasCompanionSetupParams = true;
         }
-        if (window.history && window.history.replaceState) {
+        // Keep #photo in URL on iOS Safari browser (non-standalone) so "Add to Home Screen" preserves full settings; strip immediately elsewhere & inside installed PWA!
+        if (!(isIosSafari() && !isStandalone()) && window.history && window.history.replaceState) {
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
       }
     } catch (e) {}
 
-    function isStandalone() {
-      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-    }
-    function isIosSafari() {
-      var ua = window.navigator.userAgent || '';
-      var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      var isWebkit = /WebKit/.test(ua);
-      var isOther = /CriOS|FxiOS|OPiOS|EdgiOS|Line\//i.test(ua);
-      return isIOS && isWebkit && !isOther;
+    // On iOS Safari (non-standalone) opened via a companion share link, remove static manifest so iOS 16.4+ "Add to Home Screen" launches with the full current URL (?room&cfg#photo)
+    if (isIosSafari() && !isStandalone() && hasCompanionSetupParams) {
+      try {
+        var mfLink = document.querySelector('link[rel="manifest"]');
+        if (mfLink && mfLink.parentNode) mfLink.parentNode.removeChild(mfLink);
+      } catch (e) {}
     }
 
     var initTab = getParam('tab');
@@ -6002,18 +6031,119 @@
       }
     }
 
+    function getCompanionShareBundle(includePhoto) {
+      var cfg = getFirebaseConfig();
+      var photoCfg = (typeof getPhotoCfg === 'function') ? getPhotoCfg() : {};
+      var hasFb = !!(cfg && cfg.apiKey && cfg.projectId);
+      var hasPhoto = !!(photoCfg && photoCfg.url && photoCfg.token);
+      var usePhoto = (includePhoto !== false) && hasPhoto;
+      var encodedCfg = '';
+      if (hasFb) {
+        try { encodedCfg = btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))); } catch (e) {}
+      }
+      var encodedPhoto = '';
+      if (usePhoto) {
+        try { encodedPhoto = btoa(unescape(encodeURIComponent(JSON.stringify(photoCfg)))); } catch (e) {}
+      }
+      var base = window.location.origin + window.location.pathname;
+      var url = base + '?room=' + encodeURIComponent(uiState.roomId) +
+        (encodedCfg ? '&cfg=' + encodeURIComponent(encodedCfg) : '') +
+        (encodedCfg && isFbCompatMode() ? '&compat=1' : '') +
+        (encodedPhoto ? '#photo=' + encodeURIComponent(encodedPhoto) : '');
+      return {
+        url: url,
+        hasFb: hasFb,
+        hasPhoto: hasPhoto,
+        includedPhoto: !!encodedPhoto
+      };
+    }
+
+    function buildCompanionShareUrl(includePhoto) {
+      return getCompanionShareBundle(includePhoto).url;
+    }
+
+    function copyCompanionShareLink(includePhoto) {
+      var b = getCompanionShareBundle(includePhoto);
+      var msg = b.includedPhoto
+        ? '🔗 已複製全套旅伴設定連結（含房間＋雲端同步＋照片上傳）！請透過私訊傳送'
+        : (b.hasFb ? '🔗 已複製旅伴雲端同步連結！' : '🔗 已複製房間連結（提醒：尚未設定 Firebase 雲端同步）');
+      copyText(b.url, msg);
+    }
+
+    function importCompanionShareUrl(rawInput) {
+      var raw = String(rawInput || '').trim();
+      if (!raw) {
+        var inp = document.getElementById('sync-import-link-in') || document.getElementById('photo-import-link-in');
+        raw = inp ? String(inp.value || '').trim() : '';
+      }
+      if (!raw) { showToast('請先貼上旅伴傳給你的設定連結'); return; }
+      var urlMatch = raw.match(/https?:\/\/[^\s]+/i);
+      var target = urlMatch ? urlMatch[0] : raw;
+      var parsedUrl = null;
+      try {
+        parsedUrl = new URL(target, window.location.href);
+      } catch (e) {
+        showToast('連結格式無法辨識，請完整複製旅伴分享的網址');
+        return;
+      }
+      var imported = [];
+      var r = parsedUrl.searchParams.get('room');
+      var c = parsedUrl.searchParams.get('cfg');
+      var compat = parsedUrl.searchParams.get('compat');
+      if (r && r.trim()) {
+        uiState.roomId = r.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
+        safeSet(ROOM_KEY, uiState.roomId);
+        imported.push('房間代碼（' + uiState.roomId + '）');
+      }
+      if (compat === '1') setFbCompatMode(true);
+      else if (compat === '0') setFbCompatMode(false);
+      var fbImported = false;
+      if (c) {
+        try {
+          var decCfg = JSON.parse(decodeURIComponent(escape(atob(c))));
+          if (decCfg && decCfg.apiKey && decCfg.projectId) {
+            safeDel(FB_AUTO_SKIP_KEY);
+            safeSet(FB_CONFIG_KEY, JSON.stringify(decCfg));
+            fbImported = true;
+            imported.push('Firebase 雲端同步');
+          }
+        } catch (e) {}
+      }
+      var h = parsedUrl.hash || '';
+      var pm = h.match(/photo=([^&]+)/);
+      if (pm && pm[1]) {
+        try {
+          var decPhoto = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(pm[1])))));
+          if (decPhoto && typeof decPhoto.url === 'string' && /^https:\/\//i.test(decPhoto.url.trim()) && decPhoto.token) {
+            safeSet(PHOTO_CFG_KEY, JSON.stringify({
+              url: decPhoto.url.trim(),
+              token: String(decPhoto.token).trim(),
+              maxSize: Number(decPhoto.maxSize || 1600)
+            }));
+            imported.push('Google 雲端照片設定');
+          }
+        } catch (e) {}
+      }
+      if (!imported.length) {
+        showToast('此連結內未包含房間或同步設定參數，請確認是否複製完整');
+        return;
+      }
+      if (fbImported || r) {
+        fbCompatTried = false;
+        initFirebase();
+      }
+      renderHeader();
+      showToast('🎉 已匯入：' + imported.join(' ＋ ') + '！');
+      if (isSyncModalOpen) openSyncModal();
+      else if (document.getElementById('photo-import-link-in')) openPhotoSettingsModal();
+    }
+
     function openSyncModal() {
       var cfg = getFirebaseConfig();
       var legacyCfg = getLegacyBkkFirebaseConfig();
       var rawSaved = safeGet(FB_CONFIG_KEY, '');
-      var encodedCfg = '';
-      if (cfg) {
-        try { encodedCfg = btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))); } catch (e) {}
-      }
-      var base = window.location.origin + window.location.pathname;
-      var shareUrl = base + '?room=' + encodeURIComponent(uiState.roomId) +
-        (encodedCfg ? '&cfg=' + encodeURIComponent(encodedCfg) : '') +
-        (cfg && isFbCompatMode() ? '&compat=1' : '');
+      var fullBundle = getCompanionShareBundle(true);
+      var shareUrl = fullBundle.url;
       var lastStr = appState.updatedAt ? new Date(appState.updatedAt).toLocaleString('zh-TW') : '尚無';
       var statusText = '⚪ 本機 localStorage 儲存（僅存在此裝置）';
       if (uiState.syncStatus === 'synced') statusText = '🟢 已連線雲端即時同步' + (isFbCompatMode() ? '（相容隔離模式）' : '') + (fbUser ? '' : '（公開模式）');
@@ -6061,6 +6191,15 @@
           '</div>';
       }
 
+      var sharePillsHtml =
+        '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ 房間代碼</span>' +
+        (fullBundle.hasFb
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ 雲端同步</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-500 text-[10px] font-bold">未設雲端同步</span>') +
+        (fullBundle.includedPhoto
+          ? '<span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-bold">✓ 雲端照片上傳</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-500 text-[10px] font-bold">未設照片上傳</span>');
+
       var setupGuideHtml =
         '<details class="border border-teal-200 rounded-xl p-3 bg-teal-50/50"' + (!cfg ? ' open' : '') + '>' +
           '<summary class="font-extrabold text-teal-900 cursor-pointer">📖 怎麼改成「🟢 雲端同步」？（免費 Firebase，設定一次即可）</summary>' +
@@ -6074,7 +6213,7 @@
               '<li>左側 <b>Authentication → 登入方式</b> 啟用「<b>匿名（Anonymous）</b>」，並在「設定 → 授權網域」確認有 <code>' + escapeHtml(window.location.hostname || 'yanb57-bot.github.io') + '</code>。</li>' +
               '<li>左側 <b>Firestore Database</b> 建立資料庫 →「<b>規則</b>」貼上建議規則並點「發佈」：<button type="button" onclick="copyText(\'' + escapeJsStr(rulesText) + '\', \'已複製 Firestore 安全規則！\')" class="ml-1 px-2 py-0.5 rounded bg-teal-600 text-white font-bold">📋 複製規則</button></li>' +
               '<li>點左側齒輪「<b>專案設定</b>」→ 最下方新增網頁 App（<code>&lt;/&gt;</code>），複製 <code>firebaseConfig</code> 貼進下方文字框按「<b>儲存並啟用</b>」。</li>' +
-              '<li>啟用後，複製上方「<b>旅伴一鍵分享連結</b>」傳給自己電腦或旅伴手機，點開即可自動連線同步！</li>' +
+              '<li>啟用後，複製上方「<b>旅伴一鍵全套設定連結</b>」私訊傳給旅伴，對方用 <b>Safari / Chrome</b> 開啟並安裝至桌面即可自動同步！</li>' +
             '</ol>' +
           '</div>' +
         '</details>';
@@ -6097,11 +6236,35 @@
               '<input id="sync-room-input" type="text" value="' + escapeHtml(uiState.roomId) + '" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2 font-bold outline-none focus:border-brand">' +
               '<button onclick="switchSyncRoom()" class="px-3.5 py-2 rounded-xl bg-brand text-white font-bold shrink-0">切換</button>' +
             '</div></div>' +
-          '<div><label class="block font-bold text-slate-700 mb-1">旅伴／跨裝置一鍵同步連結' + (cfg ? '（含雲端設定，點開自動同步）' : '（請先啟用下方 Firebase 設定）') + '</label>' +
-            '<div class="flex gap-2">' +
-              '<input type="text" readonly value="' + escapeHtml(shareUrl) + '" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-600 text-[11px]">' +
-              '<button onclick="copyText(\'' + escapeJsStr(shareUrl) + '\', \'已複製一鍵同步分享連結！\')" class="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold shrink-0">複製</button>' +
-            '</div></div>' +
+          '<div class="bg-teal-50/70 border border-teal-200 rounded-xl p-3 space-y-2">' +
+            '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+              '<label class="font-extrabold text-teal-900">🎁 旅伴／跨裝置一鍵全套設定連結</label>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-1">' + sharePillsHtml + '</div>' +
+            '<div class="flex gap-1.5">' +
+              '<input type="text" readonly value="' + escapeHtml(shareUrl) + '" class="flex-1 min-w-0 bg-white border border-teal-200 rounded-xl px-2.5 py-2 text-slate-600 text-[11px]">' +
+              '<button type="button" onclick="copyCompanionShareLink(true)" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold shrink-0">' + (fullBundle.includedPhoto ? '🔗 複製全套' : '📋 複製') + '</button>' +
+            '</div>' +
+            (fullBundle.includedPhoto
+              ? '<div class="flex items-center justify-between gap-2 text-[10px] text-teal-800">' +
+                  '<span>🔒 含照片上傳設定，請僅透過私訊傳送給旅伴</span>' +
+                  '<button type="button" onclick="copyCompanionShareLink(false)" class="underline font-bold text-slate-600 shrink-0">僅複製同步(不含照片)</button>' +
+                '</div>'
+              : '') +
+            '<div class="text-[10px] text-slate-600 bg-white/80 rounded-lg px-2 py-1.5 border border-teal-100 leading-relaxed">' +
+              '📱 <b>提醒旅伴</b>：收到連結請先用 <b>Safari（iPhone/iPad）</b> 或 <b>Chrome（Android/電腦）</b> 開啟（勿留在 LINE 內建瀏覽器），再點「加入主畫面／安裝」即可自動帶入全部設定！' +
+            '</div>' +
+          '</div>' +
+          '<details class="border border-indigo-200 rounded-xl p-3 bg-indigo-50/40">' +
+            '<summary class="font-bold text-indigo-900 cursor-pointer">📥 收到旅伴連結？點此貼上直接一鍵套用全部設定</summary>' +
+            '<div class="mt-2 space-y-2">' +
+              '<p class="text-[11px] text-slate-600">若已先把 App 安裝到手機／電腦桌面，直接把旅伴傳的設定連結貼進下方即可一次匯入房間、雲端同步與照片上傳設定：</p>' +
+              '<div class="flex gap-1.5">' +
+                '<input id="sync-import-link-in" type="url" placeholder="貼上 https://... 旅伴設定連結" class="flex-1 min-w-0 bg-white border border-indigo-300 rounded-xl px-2.5 py-2 text-xs outline-none focus:border-indigo-500">' +
+                '<button type="button" onclick="importCompanionShareUrl()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shrink-0">⚡ 匯入</button>' +
+              '</div>' +
+            '</div>' +
+          '</details>' +
           '<details class="border border-slate-200 rounded-xl p-3 bg-slate-50/50"' + (!cfg ? ' open' : '') + '>' +
             '<summary class="font-bold text-slate-700 cursor-pointer">⚙️ 貼上 Firebase Web Config（開啟跨手機／電腦即時同步）</summary>' +
             '<p class="text-[11px] text-slate-500 mt-1.5">可直接貼上 JSON 或 Firebase Console 的 <code>const firebaseConfig = { ... };</code> 程式碼。</p>' +
@@ -9020,9 +9183,15 @@
           (hasCfg ?
             '<div class="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-1.5">' +
               '<div class="font-bold text-teal-900">👥 分享給旅伴（免手動輸入網址與密碼）</div>' +
-              '<div class="text-[11px] text-teal-800">旅伴點開你私訊的連結會自動帶入房間、雲端同步與照片上傳設定，並立即從網址列清除密碼（請勿公開張貼）。</div>' +
-              '<button onclick="copyPhotoShareLink()" class="w-full py-2 rounded-xl bg-teal-600 text-white font-bold">🔗 複製旅伴一鍵設定連結</button>' +
-            '</div>' : '') +
+              '<div class="text-[11px] text-teal-800">旅伴用 <b>Safari（iPhone/iPad）</b> 或 <b>Chrome（Android/電腦）</b> 點開你私訊的連結，就會自動帶入房間、雲端同步與照片上傳全部設定（iPhone 加入主畫面亦會自動保留）。請勿公開張貼。</div>' +
+              '<button onclick="copyPhotoShareLink()" class="w-full py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold">🔗 複製旅伴一鍵全套設定連結</button>' +
+            '</div>' : '<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-1.5">' +
+              '<div class="font-bold text-indigo-900">📥 收到旅伴的一鍵設定連結？</div>' +
+              '<div class="flex gap-1.5">' +
+                '<input id="photo-import-link-in" type="url" placeholder="貼上旅伴分享的設定連結…" class="flex-1 min-w-0 bg-white border border-indigo-300 rounded-xl px-2.5 py-1.5 text-xs outline-none">' +
+                '<button type="button" onclick="importCompanionShareUrl()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold shrink-0">⚡ 匯入</button>' +
+              '</div>' +
+            '</div>') +
           '<details class="border border-slate-200 rounded-xl p-3 bg-slate-50"' + (!hasCfg ? ' open' : '') + '>' +
             '<summary class="font-bold text-slate-700 cursor-pointer">📖 第一次設定教學（只要一人設好即可，約 3 分鐘）</summary>' +
             '<ol class="list-decimal pl-4 mt-2 space-y-1.5 text-[11px] text-slate-600 leading-relaxed">' +
@@ -9250,13 +9419,22 @@
     // 12. PWA INSTALL & SERVICE WORKER
     // =========================================================================
     var deferredPrompt = null, swReg = null;
+    function copyCurrentPageUrl() {
+      copyText(window.location.href, '📋 已複製完整設定網址！請貼到 Safari 或 Chrome 開啟');
+    }
     function renderPwaBanner() {
       var slot = document.getElementById('pwa-banner-slot'); if (!slot) return;
       if (isStandalone() || safeSessGet('pwa_dismissed') === '1') { slot.innerHTML = ''; return; }
-      if (deferredPrompt) {
-        slot.innerHTML = '<div class="bg-teal-700 text-white px-3.5 py-2 flex justify-between items-center text-xs font-bold"><span>📲 安裝至主畫面，享全螢幕 App 體驗</span><div class="flex gap-1.5"><button onclick="triggerPwaInstall()" class="bg-white text-teal-800 px-2.5 py-1 rounded-lg font-extrabold">安裝</button><button onclick="dismissPwaBanner()" class="px-1">✕</button></div></div>';
-      } else if (isIosSafari() && uiState.mode === 'mobile') {
-        slot.innerHTML = '<div class="bg-slate-800 text-white px-3.5 py-2 flex justify-between items-center text-xs"><span>📱 iPhone/iPad 可加入主畫面變身 App</span><div class="flex gap-1.5"><button onclick="showIosInstallGuide()" class="bg-teal-500 text-white px-2.5 py-1 rounded-lg font-bold">教學</button><button onclick="dismissPwaBanner()" class="px-1">✕</button></div></div>';
+      if (isInAppBrowser()) {
+        slot.innerHTML = '<div class="bg-amber-600 text-white px-3 py-2 flex justify-between items-center gap-2 text-xs font-bold"><span class="leading-snug">⚠️ LINE／社群內建瀏覽器無法安裝 App，請改用 <b>Safari / Chrome</b> 開啟</span><div class="flex gap-1.5 shrink-0"><button onclick="copyCurrentPageUrl()" class="bg-white text-amber-800 px-2.5 py-1 rounded-lg font-extrabold whitespace-nowrap">📋 複製網址</button><button onclick="dismissPwaBanner()" class="px-1">✕</button></div></div>';
+      } else if (deferredPrompt) {
+        slot.innerHTML = '<div class="bg-teal-700 text-white px-3.5 py-2 flex justify-between items-center gap-2 text-xs font-bold"><span>📲 安裝至主畫面／電腦桌面，享全螢幕離線 App 體驗</span><div class="flex gap-1.5 shrink-0"><button onclick="triggerPwaInstall()" class="bg-white text-teal-800 px-2.5 py-1 rounded-lg font-extrabold">安裝</button><button onclick="dismissPwaBanner()" class="px-1">✕</button></div></div>';
+      } else if (isIosSafari()) {
+        var iosMsg = hasCompanionSetupParams
+          ? '🍎 已帶入旅伴全部設定！點底部「分享 → 加入主畫面」桌面 App 即自動就緒'
+          : '📱 iPhone / iPad 可點「分享 → 加入主畫面」變身全螢幕 App';
+        var iosBg = hasCompanionSetupParams ? 'bg-emerald-700' : 'bg-slate-800';
+        slot.innerHTML = '<div class="' + iosBg + ' text-white px-3.5 py-2 flex justify-between items-center gap-2 text-xs"><span class="leading-snug font-bold">' + iosMsg + '</span><div class="flex gap-1.5 shrink-0"><button onclick="showIosInstallGuide()" class="bg-white text-slate-900 px-2.5 py-1 rounded-lg font-extrabold whitespace-nowrap">教學</button><button onclick="dismissPwaBanner()" class="px-1">✕</button></div></div>';
       } else { slot.innerHTML = ''; }
     }
     function dismissPwaBanner() { safeSessSet('pwa_dismissed', '1'); renderPwaBanner(); }
@@ -9266,11 +9444,29 @@
         deferredPrompt.userChoice.then(function() { deferredPrompt = null; renderPwaBanner(); });
         return;
       }
-      if (isIosSafari()) showIosInstallGuide();
-      else openModal('<h3 class="font-extrabold text-base mb-2">📲 安裝應用程式</h3><p class="text-sm text-slate-600">請以 <b>HTTPS</b> 網址開啟，Android Chrome 點右上角 ⋮ →「安裝應用程式」；iPhone/iPad 用 <b>Safari</b> 點「分享」→「加入主畫面」。</p><button onclick="closeModal()" class="w-full mt-4 py-2.5 rounded-xl bg-brand text-white font-bold">我知道了</button>');
+      if (isIosSafari()) { showIosInstallGuide(); return; }
+      openModal(
+        '<h3 class="font-extrabold text-base mb-2.5">📲 各系統安裝應用程式教學</h3>' +
+        '<div class="space-y-2.5 text-xs text-slate-700 leading-relaxed">' +
+          '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5"><b>🤖 Android（Chrome）：</b>點網址列右上角 <b>⋮ →「安裝應用程式」</b>（或直接點安裝橫幅）。</div>' +
+          '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5"><b>🍎 iPhone / iPad（Safari）：</b>務必用 <b>Safari</b> 開啟，點「<b>分享</b>」圖示 →「<b>加入主畫面</b>」→「新增」。</div>' +
+          '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5"><b>💻 Windows / macOS（Chrome / Edge）：</b>點網址列最右側的 <b>「安裝（電腦＋下載箭頭）」圖示</b>即可建立獨立桌面視窗 App。</div>' +
+          '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5"><b>🖥️ macOS（Safari）：</b>上方選單列點 <b>檔案 →「加到 Dock…」</b>即可變身獨立桌面 App。</div>' +
+        '</div>' +
+        '<button onclick="closeModal()" class="w-full mt-4 py-2.5 rounded-xl bg-brand text-white font-bold text-xs">我知道了</button>'
+      );
     }
     function showIosInstallGuide() {
-      openModal('<h3 class="font-extrabold text-lg mb-3">🍎 iOS Safari 安裝教學</h3><ol class="list-decimal pl-5 space-y-2 text-sm text-slate-700"><li>務必使用 <b>Safari</b> 開啟網址（LINE / Chrome 不支援）。</li><li>點底部 <b>「分享」圖示</b>（方塊＋向上箭頭）。</li><li>滑動選擇 <b>「加入主畫面」</b> → 按 <b>「新增」</b>。</li></ol><button onclick="closeModal()" class="w-full mt-4 py-2.5 rounded-xl bg-brand text-white font-bold">完成</button>');
+      openModal(
+        '<h3 class="font-extrabold text-lg mb-3">🍎 iPhone / iPad（Safari）安裝教學</h3>' +
+        '<ol class="list-decimal pl-5 space-y-2 text-sm text-slate-700">' +
+          '<li>務必使用 <b>Safari</b> 開啟旅伴分享的網址（請勿留在 LINE / Chrome 內建瀏覽器）。</li>' +
+          '<li>點 Safari 底部（或 iPad 右上角）的 <b>「分享」圖示</b>（方塊＋向上箭頭）。</li>' +
+          '<li>往下滑選擇 <b>「加入主畫面」</b> → 點右上角 <b>「新增」</b>。</li>' +
+          '<li>從桌面開啟剛新增的圖示，房間、雲端同步與照片上傳設定皆會<b>自動帶入完成</b>！</li>' +
+        '</ol>' +
+        '<button onclick="closeModal()" class="w-full mt-4 py-2.5 rounded-xl bg-brand text-white font-bold">完成</button>'
+      );
     }
     function registerServiceWorker() {
       if (!('serviceWorker' in navigator)) return;
@@ -9300,9 +9496,27 @@
     // 13. MODAL, CLIPBOARD, TOAST & BOOTSTRAP
     // =========================================================================
     function copyText(t, msg) {
-      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function() { showToast(msg || '已複製'); }); return; }
-      var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast(msg || '已複製'); } catch (e) {} ta.remove();
+      var fallbackCopy = function() {
+        var ta = document.createElement('textarea');
+        ta.value = t;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { ta.setSelectionRange(0, t.length); } catch (e) {}
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+        showToast(ok ? (msg || '已複製') : '請長按文字框手動複製');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t).then(function() { showToast(msg || '已複製'); }).catch(fallbackCopy);
+        return;
+      }
+      fallbackCopy();
     }
     function openModal(html) { isSyncModalOpen = false; document.getElementById('modal-box').innerHTML = html; document.getElementById('modal-backdrop').classList.remove('hidden'); }
     function closeModal() { isSyncModalOpen = false; if (tempPinMarker && map) { map.removeLayer(tempPinMarker); tempPinMarker = null; } document.getElementById('modal-backdrop').classList.add('hidden'); }
@@ -9334,7 +9548,20 @@
       showToast('網路已恢復');
     });
     window.addEventListener('offline', function() { uiState.isOnline = false; renderHeader(); showToast('目前離線，已改用快取與估算'); });
-    window.addEventListener('resize', function() { if (map) setTimeout(function() { map.invalidateSize(); }, 100); });
+    var resizeModeTimer = null;
+    window.addEventListener('resize', function() {
+      if (resizeModeTimer) clearTimeout(resizeModeTimer);
+      resizeModeTimer = setTimeout(function() {
+        if (!safeGet(MODE_KEY, '')) {
+          var wantMode = window.innerWidth < 768 ? 'mobile' : 'pc';
+          if (uiState.mode !== wantMode) {
+            uiState.mode = wantMode;
+            applyModeLayout();
+          }
+        }
+        if (map) map.invalidateSize();
+      }, 140);
+    });
 
     function inferThaiArea(lat, lng) {
       return inferActiveArea(lat, lng);
@@ -9866,7 +10093,9 @@
       initFirebase();
       registerServiceWorker();
       fetchLiveExchangeRates(false);
-      if (photoCfgJustImported) setTimeout(function() { showToast('📸 已自動套用照片雲端上傳設定！'); }, 450);
+      if (photoCfgJustImported && fbCfgJustImported) setTimeout(function() { showToast(isIosSafari() && !isStandalone() ? '🍎 已帶入全部設定！請立即點底部「分享 → 加入主畫面」' : '🎉 已自動套用房間、雲端同步與照片上傳設定！'); }, 450);
+      else if (photoCfgJustImported) setTimeout(function() { showToast('📸 已自動套用照片雲端上傳設定！'); }, 450);
+      else if (fbCfgJustImported) setTimeout(function() { showToast('☁️ 已自動套用房間與雲端同步設定！'); }, 450);
       if (incomingShareToCustom) {
         setTimeout(function() {
           showToast('📌 已接收位置分享！確認名稱與座標後按「新增並標示在地圖」');
