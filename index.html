@@ -4456,7 +4456,7 @@
     function toggleAddOnClickMode() {
       uiState.addOnClick = !uiState.addOnClick;
       updateAddModeButtons();
-      showToast(uiState.addOnClick ? '已開啟「點圖加點」：點擊地圖任意處新增景點' : '已關閉「點圖加點」');
+      showToast(uiState.addOnClick ? '已開啟「點圖加點」：點擊地圖任意處先加入【自訂景點】待審查' : '已關閉「點圖加點」');
     }
 
     function updateAddModeButtons() {
@@ -4504,7 +4504,7 @@
             });
             L.marker([cp.lat, cp.lng], { icon: icon, zIndexOffset: 650 })
               .on('click', function() { openDetailPanel('custom', cp.id); })
-              .bindTooltip('<b>' + escapeHtml(cp.name) + '</b> · ' + escapeHtml(cp.badge || '自訂景點'), { direction: 'top', offset: [0, -17] })
+              .bindTooltip((function(){ var ds = getCustomPlaceItineraryDays(cp); return (ds.length ? '✅ 已入 D' + ds.join(',D') + ' · ' : '⏳ 待審查 · ') + '<b>' + escapeHtml(cp.name) + '</b> · ' + escapeHtml(cp.badge || '自訂景點'); })(), { direction: 'top', offset: [0, -17] })
               .addTo(placeLayerGroup);
           });
         } else if (RECOMMEND_CATEGORIES[solo] && placeLayerGroup) {
@@ -4539,6 +4539,22 @@
         getActiveFoodList().forEach(function(f) {
           var icon = L.divIcon({ className: '', html: '<div class="custom-food-marker" style="width:28px;height:28px;">🍜</div>', iconSize: [28, 28], iconAnchor: [14, 14] });
           L.marker([f.lat, f.lng], { icon: icon }).on('click', function() { openDetailPanel('food', f.id); }).bindTooltip(escapeHtml(f.name + ' (' + f.badge + ')'), { direction: 'top', offset: [0, -14] }).addTo(foodLayerGroup);
+        });
+      }
+
+      if (placeLayerGroup) {
+        (appState.customPlaces || []).filter(function(cp) { return typeof cp.lat === 'number' && typeof cp.lng === 'number' && !isNaN(cp.lat) && !isNaN(cp.lng); }).forEach(function(cp) {
+          var em = cp.icon || '📌';
+          var inDays = getCustomPlaceItineraryDays(cp);
+          var icon = L.divIcon({
+            className: '',
+            html: '<div class="custom-place-marker" style="width:30px;height:30px;background:linear-gradient(135deg,#10b981,#0f766e);font-size:13px;">' + escapeHtml(em) + '</div>',
+            iconSize: [30, 30], iconAnchor: [15, 15]
+          });
+          L.marker([cp.lat, cp.lng], { icon: icon, zIndexOffset: 480 })
+            .on('click', function() { openDetailPanel('custom', cp.id); })
+            .bindTooltip((inDays.length ? '✅ 已入 D' + inDays.join(',D') + ' · ' : '📌 自訂候選 · ') + '<b>' + escapeHtml(cp.name) + '</b>', { direction: 'top', offset: [0, -15] })
+            .addTo(placeLayerGroup);
         });
       }
 
@@ -4739,7 +4755,7 @@
         fetchLivePoisForCategory(cat, { skipFit: opts.skipFit, silent: opts.silent });
       } else if (!opts.silent && meta) {
         if (cat === 'custom' && items.length === 0) {
-          showToast('📌 目前尚無已定位的自訂景點，請到「探索 → 自訂景點」新增或分享位置');
+          showToast('📌 目前尚無自訂景點：直接開啟「點圖加點」點擊地圖，或在「探索 → 自訂景點」新增');
         } else {
           showToast(meta.icon + ' 已單獨顯示 ' + items.length + ' 處「' + meta.label + '」');
         }
@@ -5100,9 +5116,16 @@
         if (cp.url) {
           try { hostLabel = new URL(cp.url).hostname; } catch (e) { hostLabel = '外部連結'; }
         }
+        var inDays = getCustomPlaceItineraryDays(cp);
+        var reviewPill = inDays.length
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">✅ 已入 D' + inDays.join(', D') + '</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">⏳ 待審查</span>';
         return '<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">' +
           '<div class="flex items-center justify-between gap-2">' +
-            '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">' + escapeHtml(cp.icon || '📌') + ' ' + escapeHtml(cp.badge || '自訂景點') + '</span>' +
+            '<div class="flex items-center gap-1 flex-wrap">' +
+              '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">' + escapeHtml(cp.icon || '📌') + ' ' + escapeHtml(cp.badge || '自訂景點') + '</span>' +
+              reviewPill +
+            '</div>' +
             '<div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-semibold">' +
               (cp.author ? '<span>👤 ' + escapeHtml(cp.author) + '</span>' : '') +
               '<span>' + (pinned ? escapeHtml(cp.area || '已定位') : '⚠️ 未定座標') + '</span>' +
@@ -5120,7 +5143,7 @@
             '<button onclick="openAddCustomPlaceModal(\'' + escapeJsStr(cp.id) + '\')" class="py-1.5 rounded-xl bg-brand text-white text-xs font-bold">＋ 加行程</button>' +
           '</div>' +
         '</div>';
-      }).join('') : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-1.5"><div class="text-2xl">📌</div><div class="font-bold text-slate-700">還沒有自訂景點</div><div>從 Google Maps 或外部網頁點「分享」選擇本 App，或按上方「➕ 新增自訂景點」貼上連結就能收藏並標示在地圖上！</div></div>';
+      }).join('') : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-1.5"><div class="text-2xl">📌</div><div class="font-bold text-slate-700">還沒有自訂景點</div><div>在地圖直接開啟「➕ 點圖加點」點選地點即可先加入這裡待審查，或從 Google Maps／網頁分享與上方「➕ 新增自訂景點」收藏！</div></div>';
 
       var guideHtml = '<details class="mt-3 bg-white border border-slate-200 rounded-2xl p-3 text-[11px] text-slate-600">' +
         '<summary class="font-bold text-slate-700 cursor-pointer">📲 如何從 Google Maps／外部網頁分享到此分頁？</summary>' +
@@ -5845,8 +5868,13 @@
         var navHref = cp.url && /google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(cp.url)
           ? cp.url
           : (hasPin ? getGoogleMapsUrl(cp.name, cp.lat, cp.lng) : getGoogleSearchUrl(cp.name));
+        var cpInDays = getCustomPlaceItineraryDays(cp);
+        var cpStatusBadge = cpInDays.length
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800 ml-1.5">✅ 已入 D' + cpInDays.join(', D') + ' 行程</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 ml-1.5">⏳ 待審查候選</span>';
         return '<div class="p-4 space-y-3"><div class="flex justify-between items-start gap-2"><div>' +
             '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">' + escapeHtml(cp.icon || '📌') + ' ' + escapeHtml(cp.badge || '自訂景點') + '</span>' +
+            cpStatusBadge +
             (cp.author ? '<span class="text-xs text-slate-400 ml-1.5">👤 ' + escapeHtml(cp.author) + '</span>' : '') +
             '<h2 class="font-extrabold text-lg text-slate-900 mt-1.5">' + escapeHtml(cp.name) + '</h2>' +
           '</div><button onclick="closeDetailPanel()" class="w-8 h-8 rounded-full bg-slate-100 font-bold shrink-0">✕</button></div>' +
@@ -6441,39 +6469,67 @@
     }
 
     var addDraftIcon = '';
+    function getCustomPlaceItineraryDays(cp) {
+      if (!cp || !Array.isArray(appState.spots)) return [];
+      var days = {};
+      appState.spots.forEach(function(sp) {
+        var matched = (sp.fromCustomId && sp.fromCustomId === cp.id);
+        if (!matched && cp.name && sp.name === cp.name && typeof cp.lat === 'number' && typeof cp.lng === 'number' && typeof sp.lat === 'number' && typeof sp.lng === 'number') {
+          if (Math.abs(sp.lat - cp.lat) < 0.0005 && Math.abs(sp.lng - cp.lng) < 0.0005) matched = true;
+        }
+        if (matched && sp.day) days[sp.day] = true;
+      });
+      return Object.keys(days).map(Number).sort(function(a, b) { return a - b; });
+    }
+
     function placeTempPinAndPrompt(lat, lng, defaultName, doReverseGeo, defaultCat, defaultIcon) {
-      addDraftIcon = defaultIcon || '';
+      addDraftIcon = defaultIcon || '📌';
       if (map && typeof L !== 'undefined') {
         if (tempPinMarker) map.removeLayer(tempPinMarker);
-        tempPinMarker = L.marker([lat, lng], { icon: L.divIcon({ className: '', html: '<div class="temp-pin-marker" style="width:36px;height:36px;">' + (addDraftIcon || '📌') + '</div>', iconSize: [36, 36], iconAnchor: [18, 18] }), zIndexOffset: 1000 }).addTo(map);
+        tempPinMarker = L.marker([lat, lng], { icon: L.divIcon({ className: '', html: '<div class="temp-pin-marker" style="width:36px;height:36px;">' + escapeHtml(addDraftIcon || '📌') + '</div>', iconSize: [36, 36], iconAnchor: [18, 18] }), zIndexOffset: 1000 }).addTo(map);
         flyToCoords(lat, lng, Math.max(map.getZoom(), 13));
       }
       var dm = getDayMetaMap();
       var curDay = uiState.dayFilter === 'all' ? Math.min(2, getTripDaysCount()) : Math.min(getTripDaysCount(), Number(uiState.dayFilter));
+      var customCatOpts = ['自訂景點', '想吃美食', '咖啡廳', '必買購物', '拍照景點', '按摩體驗'];
+      SPOT_CATEGORIES.forEach(function(c) { if (customCatOpts.indexOf(c) < 0) customCatOpts.push(c); });
+      var initName = defaultName || '新景點';
       openModal(
-        '<h3 class="font-extrabold text-lg text-slate-900 mb-1">📌 新增景點（可自訂類型與圖示）</h3>' +
-        '<p class="text-xs text-slate-500 mb-3">座標：' + lat.toFixed(5) + ', ' + lng.toFixed(5) + '<span id="rev-geo-hint" class="ml-2 text-teal-700 font-bold"></span></p>' +
+        '<div class="flex justify-between items-start gap-2 mb-1">' +
+          '<h3 class="font-extrabold text-lg text-slate-900">📌 點圖加入「自訂景點」</h3>' +
+          '<button type="button" onclick="closeModal()" class="font-bold text-slate-400">✕</button>' +
+        '</div>' +
+        '<div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-[11px] text-emerald-900 mb-2.5 leading-relaxed">' +
+          '新景點會先加入 <b>📌 自訂景點（待審查候選）</b> 並以綠色標記顯示於地圖；之後點圖釘或到「探索 → 自訂景點」審查考慮，再一鍵排入行程！' +
+        '</div>' +
+        '<p class="text-xs text-slate-500 mb-2.5">座標：' + lat.toFixed(5) + ', ' + lng.toFixed(5) + '<span id="rev-geo-hint" class="ml-2 text-teal-700 font-bold"></span></p>' +
         '<div class="space-y-2.5">' +
-          '<div><label class="block text-xs font-bold text-slate-600 mb-1">景點名稱</label><input id="custom-sp-name" type="text" value="' + escapeHtml(defaultName) + '" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"></div>' +
-          '<div class="grid grid-cols-2 gap-2">' +
-            '<div><label class="block text-xs font-bold text-slate-600 mb-1">天數</label><select id="custom-sp-day" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-bold">' +
-              Object.keys(dm).map(function(k) { var d = dm[k]; return '<option value="' + d.day + '"' + (d.day === curDay ? ' selected' : '') + '>' + d.short + ' ' + d.date + '</option>'; }).join('') +
-            '</select></div>' +
-            '<div><label class="block text-xs font-bold text-slate-600 mb-1">狀態</label><select id="custom-sp-status" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-bold"><option value="已確認">✓ 已確認</option><option value="待確認" selected>⏳ 待確認</option><option value="二選一">⚖️ 二選一</option></select></div>' +
+          '<div><label class="block text-xs font-bold text-slate-600 mb-1">景點名稱</label><input id="custom-sp-name" type="text" data-auto-default="' + escapeHtml(initName) + '" value="' + escapeHtml(initName) + '" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"></div>' +
+          '<div><label class="block text-xs font-bold text-slate-600 mb-1">標籤分類</label><input id="custom-sp-cat" type="text" list="add-cat-list" value="' + escapeHtml(defaultCat || '自訂景點') + '" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm"><datalist id="add-cat-list">' + customCatOpts.map(function(c) { return '<option value="' + escapeHtml(c) + '">'; }).join('') + '</datalist></div>' +
+          '<div><label class="block text-xs font-bold text-slate-600 mb-1">地圖顯示圖示</label>' +
+            '<input id="custom-sp-icon" type="text" maxlength="4" value="' + escapeHtml(addDraftIcon) + '" placeholder="預設 📌" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm mb-1.5">' +
+            '<div class="flex flex-wrap gap-1">' + ['📌', '⭐', '🍽️', '☕', '🛍️', '🏛️', '🏨', '🌿', '💆', '📸', '🎡', '🏖️', '✈️', '🚆'].map(function(em) {
+              return '<button type="button" onclick="document.getElementById(\'custom-sp-icon\').value=\'' + em + '\'" class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 text-base">' + em + '</button>';
+            }).join('') + '</div>' +
           '</div>' +
-          '<div class="grid grid-cols-2 gap-2">' +
-            '<div><label class="block text-xs font-bold text-slate-600 mb-1">景點類型</label><input id="custom-sp-cat" type="text" list="add-cat-list" value="' + escapeHtml(defaultCat || '自訂景點') + '" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm"><datalist id="add-cat-list">' + SPOT_CATEGORIES.map(function(c) { return '<option value="' + c + '">'; }).join('') + '</datalist></div>' +
-            '<div><label class="block text-xs font-bold text-slate-600 mb-1">時間</label><input id="custom-sp-time" type="text" placeholder="如 14:30" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm"></div>' +
+          '<div><label class="block text-xs font-bold text-slate-600 mb-1">備註（營業時間、想去原因、參考資訊等）</label><textarea id="custom-sp-notes" rows="2" placeholder="選填備註…" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea></div>' +
+          '<div class="flex gap-2 pt-1">' +
+            '<button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 font-bold text-sm text-slate-700">取消</button>' +
+            '<button type="button" onclick="confirmAddCustomSpot(' + lat + ',' + lng + ')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm">📌 加入自訂景點（待審查）</button>' +
           '</div>' +
-          '<div><label class="block text-xs font-bold text-slate-600 mb-1">地圖顯示圖示（可選 Emoji 或留空顯示 D#）</label>' +
-            '<input id="custom-sp-icon" type="text" maxlength="4" value="' + escapeHtml(addDraftIcon) + '" placeholder="留空顯示天數" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm mb-1.5">' +
-            '<div class="flex flex-wrap gap-1">' + SPOT_ICONS.slice(0, 16).map(function(em) {
-              return '<button type="button" onclick="document.getElementById(\'custom-sp-icon\').value=\'' + em + '\'" class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-teal-50 text-base">' + em + '</button>';
-            }).join('') + '<button type="button" onclick="document.getElementById(\'custom-sp-icon\').value=\'\'" class="px-2 h-8 rounded-lg border border-slate-200 text-[10px] font-bold">清除</button></div>' +
-          '</div>' +
-          '<div><label class="block text-xs font-bold text-slate-600 mb-1">備註</label><textarea id="custom-sp-notes" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea></div>' +
-          '<div class="flex gap-2 pt-1"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">取消</button>' +
-          '<button onclick="confirmAddCustomSpot(' + lat + ',' + lng + ')" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold text-sm">確認加入</button></div>' +
+          '<details class="border border-slate-200 rounded-xl p-2.5 bg-slate-50 text-xs">' +
+            '<summary class="font-bold text-slate-600 cursor-pointer">⚡ 或跳過審查，直接排入行程天數</summary>' +
+            '<div class="mt-2.5 space-y-2">' +
+              '<div class="grid grid-cols-2 gap-2">' +
+                '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">天數</label><select id="custom-sp-day" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">' +
+                  Object.keys(dm).map(function(k) { var d = dm[k]; return '<option value="' + d.day + '"' + (d.day === curDay ? ' selected' : '') + '>' + d.short + ' ' + d.date + '</option>'; }).join('') +
+                '</select></div>' +
+                '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">狀態</label><select id="custom-sp-status" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white"><option value="已確認">✓ 已確認</option><option value="待確認" selected>⏳ 待確認</option><option value="二選一">⚖️ 二選一</option></select></div>' +
+              '</div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">預計時間</label><input id="custom-sp-time" type="text" placeholder="如 14:30（選填）" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs bg-white"></div>' +
+              '<button type="button" onclick="confirmAddDirectItinerarySpot(' + lat + ',' + lng + ')" class="w-full py-2 rounded-xl bg-brand text-white font-bold text-xs">直接加入行程景點</button>' +
+            '</div>' +
+          '</details>' +
         '</div>'
       );
       if (doReverseGeo && navigator.onLine) {
@@ -6481,8 +6537,14 @@
           .then(function(r) { return r.json(); })
           .then(function(d) {
             var hint = document.getElementById('rev-geo-hint');
-            if (hint && d && d.name) {
-              hint.innerHTML = '建議：<button type="button" class="underline" onclick="document.getElementById(\'custom-sp-name\').value=\'' + escapeJsStr(d.name) + '\'">' + escapeHtml(d.name) + '</button>';
+            var nameEl = document.getElementById('custom-sp-name');
+            var suggested = (d && d.name) || (d && d.display_name ? String(d.display_name).split(',')[0].trim() : '');
+            if (!suggested) return;
+            if (nameEl && (nameEl.value.trim() === '' || nameEl.value.trim() === '新景點')) {
+              nameEl.value = suggested;
+              if (hint) hint.innerHTML = '✨ 已帶入附近地名';
+            } else if (hint) {
+              hint.innerHTML = '建議：<button type="button" class="underline" onclick="document.getElementById(\'custom-sp-name\').value=\'' + escapeJsStr(suggested) + '\'">' + escapeHtml(suggested) + '</button>';
             }
           }).catch(function() {});
       }
@@ -6490,15 +6552,40 @@
 
     function confirmAddCustomSpot(lat, lng) {
       var name = (document.getElementById('custom-sp-name').value || '').trim() || '自訂景點';
-      var day = Number(document.getElementById('custom-sp-day').value);
-      var status = document.getElementById('custom-sp-status').value;
       var category = (document.getElementById('custom-sp-cat').value || '').trim() || '自訂景點';
-      var time = (document.getElementById('custom-sp-time').value || '').trim() || '自訂時段';
+      var icon = (document.getElementById('custom-sp-icon').value || '').trim() || '📌';
+      var notes = (document.getElementById('custom-sp-notes').value || '').trim();
+      if (!Array.isArray(appState.customPlaces)) appState.customPlaces = [];
+      var item = {
+        id: 'cp-' + Date.now(),
+        name: name,
+        icon: icon,
+        badge: category,
+        url: '',
+        note: notes,
+        lat: lat,
+        lng: lng,
+        area: inferActiveArea(lat, lng),
+        author: uiState.myName || '旅伴',
+        createdAt: Date.now()
+      };
+      appState.customPlaces.unshift(item);
+      if (tempPinMarker && map) { map.removeLayer(tempPinMarker); tempPinMarker = null; }
+      closeModal(); saveState(); renderAll();
+      showToast('📌 已加入「' + name + '」至自訂景點（審查後可點綠標或「探索→自訂景點」加入行程）');
+    }
+
+    function confirmAddDirectItinerarySpot(lat, lng) {
+      var name = (document.getElementById('custom-sp-name').value || '').trim() || '自訂景點';
+      var day = Number((document.getElementById('custom-sp-day') || {}).value || 1);
+      var status = (document.getElementById('custom-sp-status') || {}).value || '待確認';
+      var category = (document.getElementById('custom-sp-cat').value || '').trim() || '自訂景點';
+      var time = ((document.getElementById('custom-sp-time') || {}).value || '').trim() || '自訂時段';
       var icon = (document.getElementById('custom-sp-icon').value || '').trim();
       var notes = (document.getElementById('custom-sp-notes').value || '').trim();
       appState.spots.push({ id: 'sp-' + Date.now(), day: day, name: name, lat: lat, lng: lng, time: time, status: status, category: category, icon: icon, transit: '', notes: notes, nearbyFood: [], nearbySpots: [] });
       if (tempPinMarker && map) { map.removeLayer(tempPinMarker); tempPinMarker = null; }
-      closeModal(); saveState(); renderAll(); showToast('已加入「' + name + '」至 Day ' + day);
+      closeModal(); saveState(); renderAll(); showToast('已直接加入「' + name + '」至 Day ' + day);
     }
 
     // =========================================================================
@@ -6817,7 +6904,7 @@
       document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast(msg || '已複製'); } catch (e) {} ta.remove();
     }
     function openModal(html) { isSyncModalOpen = false; document.getElementById('modal-box').innerHTML = html; document.getElementById('modal-backdrop').classList.remove('hidden'); }
-    function closeModal() { isSyncModalOpen = false; document.getElementById('modal-backdrop').classList.add('hidden'); }
+    function closeModal() { isSyncModalOpen = false; if (tempPinMarker && map) { map.removeLayer(tempPinMarker); tempPinMarker = null; } document.getElementById('modal-backdrop').classList.add('hidden'); }
     function showToast(msg) {
       var c = document.getElementById('toast-container'); if (!c) return;
       var el = document.createElement('div');
@@ -7197,28 +7284,53 @@
         return;
       }
       var dm = getDayMetaMap();
-      openModal('<h3 class="font-extrabold text-lg mb-2">' + escapeHtml(cp.icon || '📌') + ' 加入自訂景點至行程</h3><p class="text-xs text-slate-500 mb-3">' + escapeHtml(cp.name) + '</p>' +
-        '<select id="add-custom-day" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-3">' +
-        Object.keys(dm).map(function(k) { var d = dm[k]; return '<option value="' + d.day + '">' + d.short + ' ' + d.date + '</option>'; }).join('') + '</select>' +
+      var defDay = uiState.dayFilter === 'all' ? 1 : Math.min(getTripDaysCount(), Number(uiState.dayFilter));
+      openModal(
+        '<h3 class="font-extrabold text-lg mb-1">' + escapeHtml(cp.icon || '📌') + ' 加入自訂景點至行程</h3>' +
+        '<p class="text-xs text-slate-500 mb-3">' + escapeHtml(cp.name) + '</p>' +
+        '<div class="space-y-2.5 mb-3">' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<div><label class="block text-xs font-bold text-slate-600 mb-1">排入天數</label><select id="add-custom-day" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-bold">' +
+              Object.keys(dm).map(function(k) { var d = dm[k]; return '<option value="' + d.day + '"' + (d.day === defDay ? ' selected' : '') + '>' + d.short + ' ' + d.date + '</option>'; }).join('') +
+            '</select></div>' +
+            '<div><label class="block text-xs font-bold text-slate-600 mb-1">行程狀態</label><select id="add-custom-status" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-bold"><option value="已確認" selected>✓ 已確認</option><option value="待確認">⏳ 待確認</option><option value="二選一">⚖️ 二選一</option></select></div>' +
+          '</div>' +
+          '<div><label class="block text-xs font-bold text-slate-600 mb-1">預計時間（選填）</label><input id="add-custom-time" type="text" placeholder="如 14:30，留空顯示「彈性安排」" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></div>' +
+          '<label class="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 cursor-pointer">' +
+            '<input id="add-custom-remove" type="checkbox" class="accent-teal-600">' +
+            '<span>加入行程後，從「自訂景點」候選清單移除</span>' +
+          '</label>' +
+        '</div>' +
         '<div class="flex gap-2"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">取消</button>' +
-        '<button onclick="confirmAddCustomPlace(\'' + escapeJsStr(cp.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold text-sm">加入</button></div>');
+        '<button onclick="confirmAddCustomPlace(\'' + escapeJsStr(cp.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-bold text-sm">確認加入行程</button></div>'
+      );
     }
 
     function confirmAddCustomPlace(id) {
       var cp = (appState.customPlaces || []).find(function(x) { return x.id === id; });
       if (!cp) return;
       var day = Number(document.getElementById('add-custom-day').value);
+      var statusEl = document.getElementById('add-custom-status');
+      var timeEl = document.getElementById('add-custom-time');
+      var rmEl = document.getElementById('add-custom-remove');
+      var status = statusEl ? statusEl.value : '已確認';
+      var time = (timeEl && timeEl.value.trim()) ? timeEl.value.trim() : '彈性安排';
+      var removeAfter = !!(rmEl && rmEl.checked);
       var noteParts = [];
       if (cp.note) noteParts.push(cp.note);
       if (cp.url) noteParts.push('連結：' + cp.url);
       appState.spots.push({
-        id: 'sp-' + Date.now(), day: day, name: cp.name, lat: cp.lat, lng: cp.lng,
-        time: '彈性安排', status: '已確認', category: cp.badge || '自訂景點',
+        id: 'sp-' + Date.now(), fromCustomId: cp.id, day: day, name: cp.name, lat: cp.lat, lng: cp.lng,
+        time: time, status: status, category: cp.badge || '自訂景點',
         icon: cp.icon || '📌', transit: '',
         notes: noteParts.join('\n'),
         nearbyFood: [], nearbySpots: []
       });
-      closeModal(); saveState(); renderAll(); showToast('已加入 Day ' + day + '（已同步雲端）');
+      if (removeAfter) {
+        appState.customPlaces = (appState.customPlaces || []).filter(function(x) { return x.id !== id; });
+        if (uiState.selectedItem && uiState.selectedItem.type === 'custom' && uiState.selectedItem.id === id) closeDetailPanel();
+      }
+      closeModal(); saveState(); renderAll(); showToast('✅ 已將「' + cp.name + '」加入 Day ' + day + ' 行程！');
     }
 
     function moveIdeaDraftToCustomPlace() {
